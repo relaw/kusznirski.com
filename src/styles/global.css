@@ -740,6 +740,25 @@ h3 {
 	text-wrap: pretty;
 }
 
+.project-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1.25rem;
+	margin: 1rem 0 0;
+	font-family: var(--font-code);
+	font-size: 0.8125rem;
+}
+
+.project-links a {
+	color: var(--muted);
+	text-decoration: none;
+}
+
+.project-links a:hover,
+.project-links a:focus-visible {
+	color: var(--accent-text);
+}
+
 .tags {
 	display: flex;
 	flex-wrap: wrap;

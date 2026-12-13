@@ -97,6 +97,15 @@ const alternates = Object.fromEntries(locales.map((other) => [other, href(other)
 								))}
 							</ul>
 						)}
+						{project.links && (
+							<div class="project-links">
+								{project.links.map((link) => (
+									<a href={link.url} rel="noopener">
+										{link.label[locale]} ↗
+									</a>
+								))}
+							</div>
+						)}
 					</li>
 				))
 			}
