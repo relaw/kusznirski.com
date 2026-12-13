@@ -1,0 +1,133 @@
+---
+import NoteRows from '../../components/NoteRows.astro';
+import { contact } from '../../data/contact';
+import { experience } from '../../data/experience';
+import { projects } from '../../data/projects';
+import { AUTHOR, type Locale, href, localePaths, locales, ui } from '../../i18n';
+import Page from '../../layouts/Page.astro';
+import { notesFor } from '../../lib/notes';
+
+export const getStaticPaths = localePaths;
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = ui[locale];
+const latest = (await notesFor(locale)).slice(0, 3);
+const alternates = Object.fromEntries(locales.map((other) => [other, href(other)]));
+---
+
+<Page locale={locale} current="home" alternates={alternates}>
+	<section class="hero wrap">
+		<div>
+			<p class="who">{AUTHOR}</p>
+			<p class="chip">{t.role}</p>
+			<h1>{t.headline}</h1>
+			<p class="lead">{t.lead}</p>
+			<p class="actions">
+				<a class="button primary" href="#projects">{t.cta.projects} ↓</a>
+				<a class="button" href={href(locale, '/notes/')}>{t.cta.notes} →</a>
+			</p>
+		</div>
+		<pre class="ascii iris" aria-hidden="true" data-ascii></pre>
+	</section>
+
+	<section class="section wrap" aria-labelledby="areas">
+		<h2 id="areas" class="section-title">{t.areasTitle}</h2>
+		<ol class="areas">
+			{
+				t.areas.map((area, index) => (
+					<li>
+						<span class="index">{String(index + 1).padStart(2, '0')}</span>
+						<h3>{area.name}</h3>
+						<p>{area.text}</p>
+					</li>
+				))
+			}
+		</ol>
+	</section>
+
+	<section class="section wrap" aria-labelledby="experience">
+		<h2 id="experience" class="section-title">{t.experienceTitle}</h2>
+		<ol class="chapters">
+			{
+				experience.map((chapter) => (
+					<li>
+						<div class="when">
+							<p class="years">{chapter.years}</p>
+							<pre class="glyph" aria-hidden="true" data-vignette={chapter.scene} />
+						</div>
+						<div>
+							<h3>{chapter.url ? <a href={chapter.url} rel="noopener">{chapter.name} ↗</a> : chapter.name}</h3>
+							<p class="kind">{chapter.kind[locale]}</p>
+							<p>{chapter.text[locale]}</p>
+							{chapter.sectors[locale].length > 0 && (
+								<ul class="tags">
+									{chapter.sectors[locale].map((sector) => (
+										<li>{sector}</li>
+									))}
+								</ul>
+							)}
+						</div>
+					</li>
+				))
+			}
+		</ol>
+	</section>
+
+	<section class="section wrap" aria-labelledby="projects">
+		<h2 id="projects" class="section-title">{t.projectsTitle}</h2>
+		<ul class="projects">
+			{
+				projects.map((project) => (
+					<li class="project">
+						<pre class="vignette" aria-hidden="true" data-vignette={project.scene} />
+						<p class="project-meta">
+							<span class="area">{t.projectArea[project.area]}</span>
+							<span>{project.year}</span>
+						</p>
+						<h3>{project.name}</h3>
+						<p>{project.text[locale]}</p>
+						{project.tags.length > 0 && (
+							<ul class="tags">
+								{project.tags.map((tag) => (
+									<li>{tag}</li>
+								))}
+							</ul>
+						)}
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	{
+		latest.length > 0 && (
+			<section class="section wrap" aria-labelledby="notes">
+				<div class="section-head">
+					<h2 id="notes" class="section-title">{t.latest}</h2>
+					<a href={href(locale, '/notes/')}>{t.more} →</a>
+				</div>
+				<NoteRows notes={latest} locale={locale} />
+			</section>
+		)
+	}
+
+	<section class="section wrap" aria-labelledby="about">
+		<div class="about">
+			<h2 id="about">{t.about.title}</h2>
+			{t.about.text.map((paragraph) => <p>{paragraph}</p>)}
+			<p class="actions">
+				<a class="button primary" href={href(locale, '/notes/')}>{t.about.notes} →</a>
+				<a class="button" href={contact.linkedin} rel="me">{t.about.linkedin} ↗</a>
+			</p>
+		</div>
+	</section>
+</Page>
+
+<script>
+	import '../../scripts/emblem';
+	import '../../scripts/vignettes';
+</script>

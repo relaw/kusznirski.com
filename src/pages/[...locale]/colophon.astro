@@ -1,0 +1,29 @@
+---
+import { type Locale, href, localePaths, locales, ui } from '../../i18n';
+import Page from '../../layouts/Page.astro';
+
+export const getStaticPaths = localePaths;
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = ui[locale];
+const alternates = Object.fromEntries(locales.map((other) => [other, href(other, '/colophon/')]));
+---
+
+<Page
+	locale={locale}
+	current="colophon"
+	alternates={alternates}
+	title={t.colophon.title}
+	description={t.colophon.paragraphs[0]}
+>
+	<section class="page-head wrap narrow">
+		<h1>{t.colophon.title}</h1>
+	</section>
+	<div class="wrap narrow prose">
+		{t.colophon.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+	</div>
+</Page>

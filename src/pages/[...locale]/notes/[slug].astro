@@ -1,0 +1,141 @@
+---
+import { render } from 'astro:content';
+import Bars from '../../../components/Bars.astro';
+import Callout from '../../../components/Callout.astro';
+import Figure from '../../../components/Figure.astro';
+import { AUTHOR, AUTHOR_SHORT, LANGUAGE_NAMES, SITE, defaultLocale, href, ui } from '../../../i18n';
+import Page from '../../../layouts/Page.astro';
+import { type Note, allNotes, isoDate, longDate, noteHref, noteNumber } from '../../../lib/notes';
+
+export async function getStaticPaths() {
+	const notes = await allNotes();
+	return notes.map((note) => ({
+		params: { locale: note.locale === defaultLocale ? undefined : note.locale, slug: note.slug },
+		props: { note },
+	}));
+}
+
+interface Props {
+	note: Note;
+}
+
+const { note } = Astro.props;
+const { slug, locale, draft, translations } = note;
+const { title, description, pubDate, updatedDate } = note.entry.data;
+const t = ui[locale];
+const { Content, headings } = await render(note.entry);
+const sections = headings.filter(
+	(heading) => heading.depth === 2 && heading.slug !== 'footnote-label',
+);
+const words = (note.entry.body ?? '')
+	.replace(/^import .*$/gm, '')
+	.replace(/<[^>]+>/g, ' ')
+	.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+const minutes = Math.max(1, Math.round(words / 200));
+const number = noteNumber(note);
+const year = pubDate.getUTCFullYear();
+const url = new URL(noteHref(note), Astro.site).href;
+const citation = `${AUTHOR_SHORT.replace(/^(\S+) (.+)$/, '$2, $1')} (${year}). ${title}. ${SITE}, ${t.note.toLowerCase()} ${number}. ${url}`;
+const bibtex = [
+	`@misc{kusznirski${year}n${number},`,
+	`  author = {Kusznirski, Walery},`,
+	`  title = {${title}},`,
+	`  year = {${year}},`,
+	`  howpublished = {\\url{${url}}},`,
+	`  note = {${SITE}, ${number}},`,
+	`}`,
+].join('\n');
+const others = translations.filter((other) => other !== locale);
+const alternates = Object.fromEntries(
+	translations.map((other) => [other, noteHref({ slug, locale: other })]),
+);
+---
+
+<Page
+	locale={locale}
+	current="notes"
+	alternates={alternates}
+	title={title}
+	description={description}
+	article={{ published: pubDate, modified: updatedDate }}
+	noindex={draft}
+>
+	<article class="paper">
+		<header class="paper-head">
+			<p class="eyebrow">
+				<a href={href(locale, '/notes/')}>{t.notesTitle}</a>
+				<span class="no">#{number}</span>
+				{draft && <span class="badge">{t.draft}</span>}
+			</p>
+			<h1 class="title">{title}</h1>
+			<p class="byline">
+				<span class="author">{AUTHOR}</span>
+				<time datetime={isoDate(pubDate)}>{longDate(pubDate, locale)}</time>
+				{
+					updatedDate && (
+						<span>
+							{t.updated} <time datetime={isoDate(updatedDate)}>{longDate(updatedDate, locale)}</time>
+						</span>
+					)
+				}
+				<span>{minutes} {t.reading}</span>
+			</p>
+			<p class="byline">
+				{
+					others.length > 0 && (
+						<span>
+							{t.alsoIn}:{' '}
+							{others.map((other, index) => (
+								<>
+									{index > 0 && ', '}
+									<a href={alternates[other]} hreflang={other} lang={other}>
+										{LANGUAGE_NAMES[other]}
+									</a>
+								</>
+							))}
+						</span>
+					)
+				}
+				<a href={href(locale, `/notes/${slug}.txt`)}>{t.plainText}</a>
+			</p>
+		</header>
+
+		<section class="abstract">
+			<h2 class="label">{t.abstract}</h2>
+			<p>{description}</p>
+		</section>
+
+		{
+			sections.length >= 3 && (
+				<nav class="toc" aria-label={t.contents}>
+					<h2 class="label">{t.contents}</h2>
+					<ol>
+						{sections.map((heading) => (
+							<li>
+								<a href={`#${heading.slug}`}>{heading.text}</a>
+							</li>
+						))}
+					</ol>
+				</nav>
+			)
+		}
+
+		<div class="prose">
+			<Content components={{ Figure, Bars, Callout }} />
+		</div>
+
+		<footer class="cite">
+			<h2 class="label">{t.cite}</h2>
+			<p>{citation}</p>
+			<details>
+				<summary>{t.bibtex}</summary>
+				<pre>{bibtex}</pre>
+				<button type="button" data-copy={t.copy[0]} data-copied={t.copy[1]} hidden>{t.copy[0]}</button>
+			</details>
+		</footer>
+	</article>
+</Page>
+
+<script>
+	import '../../../scripts/paper';
+</script>

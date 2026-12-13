@@ -1,0 +1,28 @@
+---
+import { href, locales, ui } from '../i18n';
+import Page from '../layouts/Page.astro';
+
+const t = ui.en;
+---
+
+<Page locale="en" current="none" alternates={{}} title={t.notFound.title} noindex>
+	<section class="page-head wrap">
+		<pre class="banner iris" aria-hidden="true">{` _  _    ___   _  _
+| || |  / _ \\ | || |
+| || |_| | | || || |_
+|__   _| | | ||__   _|
+   | | | |_| |   | |
+   |_|  \\___/    |_|`}</pre>
+		<h1>{t.notFound.title}</h1>
+		<p class="lead">{t.notFound.text}</p>
+		<p class="actions">
+			{
+				locales.map((locale) => (
+					<a class="button" href={href(locale)} hreflang={locale} lang={locale}>
+						{ui[locale].nav.projects} · {locale}
+					</a>
+				))
+			}
+		</p>
+	</section>
+</Page>

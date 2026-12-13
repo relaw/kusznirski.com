@@ -1,0 +1,174 @@
+---
+import '../styles/global.css';
+import { Font } from 'astro:assets';
+import { AUTHOR, type Locale, defaultLocale, href, locales, ui } from '../i18n';
+
+interface Props {
+	locale: Locale;
+	current: 'home' | 'notes' | 'colophon' | 'none';
+	alternates: Partial<Record<Locale, string>>;
+	title?: string;
+	description?: string;
+	article?: { published: Date; modified?: Date };
+	noindex?: boolean;
+}
+
+const { locale, current, alternates, title, article, noindex = false } = Astro.props;
+const t = ui[locale];
+const description = Astro.props.description ?? t.description[0];
+const pageTitle = title ? `${title} · ${AUTHOR}` : `${AUTHOR} · ${t.role.split(' · ')[0]}`;
+const absolute = (path: string) => new URL(path, Astro.site).href;
+const canonical = absolute(Astro.url.pathname);
+const ogLocale = { en: 'en_GB', pl: 'pl_PL', uk: 'uk_UA' }[locale];
+const subsets = { en: ['latin'], pl: ['latin', 'latin-ext'], uk: ['latin', 'cyrillic'] }[locale];
+const preload = subsets.map((subset) => ({ style: 'normal', subset }));
+const home = href(locale);
+const links = [
+	{ id: 'projects', label: t.nav.projects, path: `${home}#projects` },
+	{ id: 'notes', label: t.nav.notes, path: href(locale, '/notes/') },
+	{ id: 'about', label: t.nav.about, path: `${home}#about` },
+];
+const sectionPath = current === 'notes' ? '/notes/' : current === 'colophon' ? '/colophon/' : '/';
+const year = new Date().getUTCFullYear();
+const ogImage = absolute(article ? `/og${Astro.url.pathname.replace(/\/$/, '')}.png` : `/og/${locale}.png`);
+---
+
+<!doctype html>
+<html lang={locale}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="color-scheme" content="dark light" />
+		<meta name="theme-color" content="#0d0e10" />
+		<script is:inline>
+			try {
+				if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+			} catch {}
+		</script>
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="sitemap" href="/sitemap-index.xml" />
+		<link rel="alternate" type="application/rss+xml" title={AUTHOR} href={absolute(href(locale, '/rss.xml'))} />
+		<Font cssVariable="--font-sans" preload={preload} />
+		<Font cssVariable="--font-code" />
+
+		<link rel="canonical" href={canonical} />
+		{
+			locales.map(
+				(other) =>
+					alternates[other] && <link rel="alternate" hreflang={other} href={absolute(alternates[other])} />,
+			)
+		}
+		{
+			alternates[defaultLocale] && (
+				<link rel="alternate" hreflang="x-default" href={absolute(alternates[defaultLocale])} />
+			)
+		}
+		<title>{pageTitle}</title>
+		<meta name="description" content={description} />
+		<meta name="author" content={AUTHOR} />
+		{noindex && <meta name="robots" content="noindex" />}
+
+		<meta property="og:type" content={article ? 'article' : 'website'} />
+		<meta property="og:site_name" content={AUTHOR} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:title" content={title ?? AUTHOR} />
+		<meta property="og:description" content={description} />
+		<meta property="og:locale" content={ogLocale} />
+		{article && <meta property="article:published_time" content={article.published.toISOString()} />}
+		{article?.modified && <meta property="article:modified_time" content={article.modified.toISOString()} />}
+		{article && <meta property="article:author" content={AUTHOR} />}
+		<meta property="og:image" content={ogImage} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
+	</head>
+	<body>
+		<a class="skip" href="#main">{t.skip}</a>
+		<header class="topbar">
+			<div class="wrap">
+				<a class="wordmark" href={home} aria-current={current === 'home' ? 'page' : undefined}>
+					kusznirski<span>.com</span>
+				</a>
+				<nav aria-label="Site">
+					<ul class="links">
+						{
+							links.map((link) => (
+								<li>
+									<a href={link.path} aria-current={link.id === current ? 'page' : undefined}>
+										{link.label}
+									</a>
+								</li>
+							))
+						}
+					</ul>
+					<ul class="languages" aria-label={t.nav.languages}>
+						{
+							locales.map((other) => (
+								<li>
+									{other === locale ? (
+										<span aria-current="true">{other}</span>
+									) : (
+										<a href={alternates[other] ?? href(other, sectionPath)} hreflang={other} lang={other}>
+											{other}
+										</a>
+									)}
+								</li>
+							))
+						}
+					</ul>
+					<button
+						type="button"
+						id="theme-toggle"
+						data-label={t.theme.label}
+						data-light={t.theme.light}
+						data-dark={t.theme.dark}
+						hidden></button>
+				</nav>
+			</div>
+			<pre class="progress" aria-hidden="true" data-progress></pre>
+		</header>
+
+		<main id="main">
+			<slot />
+		</main>
+
+		<footer class="footer">
+			<div class="wrap">
+				<span>© {year} {AUTHOR}</span>
+				<span>{t.footer}</span>
+				<span class="footer-links">
+					<a href={href(locale, '/colophon/')}>{ui[locale].colophon.title}</a>
+					<a href={href(locale, '/rss.xml')}>RSS</a>
+				</span>
+			</div>
+		</footer>
+		<script is:inline>
+			(() => {
+				const button = document.getElementById('theme-toggle');
+				const root = document.documentElement;
+				const read = () => root.dataset.theme ?? 'dark';
+				const paint = () => {
+					const next = read() === 'dark' ? 'light' : 'dark';
+					button.textContent = button.dataset[next];
+					button.setAttribute('aria-label', `${button.dataset.label}: ${button.dataset[next]}`);
+				};
+				button.hidden = false;
+				paint();
+				button.addEventListener('click', () => {
+					const light = read() === 'dark';
+					if (light) root.dataset.theme = 'light';
+					else delete root.dataset.theme;
+					try {
+						if (light) localStorage.setItem('theme', 'light');
+						else localStorage.removeItem('theme');
+					} catch {}
+					paint();
+				});
+			})();
+		</script>
+		<script>
+			import '../scripts/decode';
+			import '../scripts/progress';
+		</script>
+	</body>
+</html>

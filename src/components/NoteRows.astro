@@ -1,0 +1,31 @@
+---
+import { type Locale, ui } from '../i18n';
+import { type Note, isoDate, longDate, noteHref, noteNumber } from '../lib/notes';
+
+interface Props {
+	notes: Note[];
+	locale: Locale;
+}
+
+const { notes, locale } = Astro.props;
+const t = ui[locale];
+---
+
+<ol class="entries">
+	{
+		notes.map((note) => (
+			<li lang={note.locale}>
+				<a class="entry" href={noteHref(note)} hreflang={note.locale}>
+					<span class="entry-meta">
+						<span class="no">#{noteNumber(note)}</span>
+						<time datetime={isoDate(note.entry.data.pubDate)}>{longDate(note.entry.data.pubDate, locale)}</time>
+						{note.translations.length > 1 && <span>{note.translations.join(' · ')}</span>}
+						{note.draft && <span class="badge">{t.draft}</span>}
+					</span>
+					<span class="entry-title">{note.entry.data.title}</span>
+					<span class="entry-summary">{note.entry.data.description}</span>
+				</a>
+			</li>
+		))
+	}
+</ol>

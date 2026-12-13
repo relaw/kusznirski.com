@@ -1,0 +1,35 @@
+---
+interface Row {
+	label: string;
+	value: number;
+	mark?: boolean;
+}
+
+interface Props {
+	rows: Row[];
+	max?: number;
+	unit?: string;
+	digits?: number;
+}
+
+const { rows, unit = '', digits = 1 } = Astro.props;
+const max = Astro.props.max ?? Math.max(...rows.map((row) => row.value));
+const width = (value: number) => `${Math.max(0, Math.min(100, (value / max) * 100)).toFixed(2)}%`;
+---
+
+<div class="bars" role="table">
+	{
+		rows.map((row) => (
+			<div role="row" style="display: contents">
+				<span role="rowheader">{row.label}</span>
+				<span class="track" aria-hidden="true">
+					<span class:list={['fill', { mark: row.mark }]} style={`width: ${width(row.value)}`} />
+				</span>
+				<span class="value" role="cell">
+					{row.value.toFixed(digits)}
+					{unit}
+				</span>
+			</div>
+		))
+	}
+</div>
