@@ -5,7 +5,7 @@ import { AUTHOR, type Locale, defaultLocale, href, locales, ui } from '../i18n';
 
 interface Props {
 	locale: Locale;
-	current: 'home' | 'notes' | 'colophon' | 'none';
+	current: 'home' | 'notes' | 'none';
 	alternates: Partial<Record<Locale, string>>;
 	title?: string;
 	description?: string;
@@ -28,7 +28,7 @@ const links = [
 	{ id: 'notes', label: t.nav.notes, path: href(locale, '/notes/') },
 	{ id: 'about', label: t.nav.about, path: `${home}#about` },
 ];
-const sectionPath = current === 'notes' ? '/notes/' : current === 'colophon' ? '/colophon/' : '/';
+const sectionPath = current === 'notes' ? '/notes/' : '/';
 const year = new Date().getUTCFullYear();
 const ogImage = absolute(article ? `/og${Astro.url.pathname.replace(/\/$/, '')}.png` : `/og/${locale}.png`);
 ---
@@ -137,7 +137,6 @@ const ogImage = absolute(article ? `/og${Astro.url.pathname.replace(/\/$/, '')}.
 				<span>© {year} {AUTHOR}</span>
 				<span>{t.footer}</span>
 				<span class="footer-links">
-					<a href={href(locale, '/colophon/')}>{ui[locale].colophon.title}</a>
 					<a href={href(locale, '/rss.xml')}>RSS</a>
 				</span>
 			</div>

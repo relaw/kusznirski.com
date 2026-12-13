@@ -57,7 +57,6 @@ interface Strings {
 	footer: string;
 	theme: { label: string; light: string; dark: string };
 	notFound: { title: string; text: string };
-	colophon: { title: string; paragraphs: string[] };
 }
 
 export const ui: Record<Locale, Strings> = {
@@ -109,15 +108,6 @@ export const ui: Record<Locale, Strings> = {
 		footer: 'No trackers, no cookies.',
 		theme: { label: 'Theme', light: 'light', dark: 'dark' },
 		notFound: { title: 'Page not found', text: 'There is nothing at this address.' },
-		colophon: {
-			title: 'Colophon',
-			paragraphs: [
-				'Set in Geist, with code and ASCII in Geist Mono. Both cover Polish and Ukrainian.',
-				'Notes follow the rules that make long technical text easy to read: lines of about seventy characters, generous line spacing, notes in the margin next to the line that cites them, numbered figures and a ready citation.',
-				'Static HTML. No analytics, no cookies, no requests to other domains; the typefaces are served from here.',
-				'Every note has a plain-text twin: the same address with .txt in place of the final slash.',
-			],
-		},
 	},
 	pl: {
 		skip: 'Przejdź do treści',
@@ -167,15 +157,6 @@ export const ui: Record<Locale, Strings> = {
 		footer: 'Bez śledzenia, bez ciasteczek.',
 		theme: { label: 'Motyw', light: 'jasny', dark: 'ciemny' },
 		notFound: { title: 'Nie ma takiej strony', text: 'Pod tym adresem nic nie ma.' },
-		colophon: {
-			title: 'Kolofon',
-			paragraphs: [
-				'Złożono krojem Geist, kod i grafikę ASCII krojem Geist Mono. Oba mają polskie i ukraińskie znaki.',
-				'Notatki trzymają się zasad, dzięki którym długi tekst techniczny czyta się łatwo: wiersze po około siedemdziesiąt znaków, przestronna interlinia, przypisy na marginesie obok linii, która je cytuje, numerowane rysunki i gotowe cytowanie.',
-				'Statyczny HTML. Bez analityki, bez ciasteczek, bez zapytań do innych domen; kroje pisma są serwowane stąd.',
-				'Każda notatka ma bliźniaka w czystym tekście: ten sam adres z .txt zamiast końcowego ukośnika.',
-			],
-		},
 	},
 	uk: {
 		skip: 'Перейти до змісту',
@@ -225,14 +206,5 @@ export const ui: Record<Locale, Strings> = {
 		footer: 'Без стеження, без кукі.',
 		theme: { label: 'Тема', light: 'світла', dark: 'темна' },
 		notFound: { title: 'Сторінку не знайдено', text: 'За цією адресою нічого немає.' },
-		colophon: {
-			title: 'Колофон',
-			paragraphs: [
-				'Набрано шрифтом Geist, код і ASCII-графіку — шрифтом Geist Mono. Обидва мають польські й українські літери.',
-				'Нотатки дотримуються правил, завдяки яким довгий технічний текст легко читати: рядки приблизно по сімдесят знаків, просторий інтерліньяж, виноски на полях поруч із рядком, що на них посилається, нумеровані рисунки й готове цитування.',
-				'Статичний HTML. Без аналітики, без кукі, без запитів до інших доменів; шрифти віддаються звідси.',
-				'Кожна нотатка має двійника у простому тексті: та сама адреса з .txt замість кінцевої скісної риски.',
-			],
-		},
 	},
 };
