@@ -86,8 +86,8 @@ const ogImage = absolute(article ? `/og${Astro.url.pathname.replace(/\/$/, '')}.
 		<a class="skip" href="#main">{t.skip}</a>
 		<header class="topbar">
 			<div class="wrap">
-				<a class="wordmark" href={home} aria-current={current === 'home' ? 'page' : undefined}>
-					kusznirski<span>.com</span>
+				<a class="wordmark" href={home} aria-label="kusznirski.com" aria-current={current === 'home' ? 'page' : undefined} data-logo>
+					<span aria-hidden="true">[<span class="iris" data-logo-core>k</span>]</span>
 				</a>
 				<nav aria-label="Site">
 					<ul class="links">
@@ -167,6 +167,7 @@ const ogImage = absolute(article ? `/og${Astro.url.pathname.replace(/\/$/, '')}.
 		</script>
 		<script>
 			import '../scripts/decode';
+			import '../scripts/logo';
 			import '../scripts/progress';
 		</script>
 	</body>
