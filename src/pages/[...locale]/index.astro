@@ -28,8 +28,7 @@ const alternates = Object.fromEntries(locales.map((other) => [other, href(other)
 			<h1>{tidy(t.headline, locale)}</h1>
 			<p class="lead">{tidy(t.lead, locale)}</p>
 			<p class="actions">
-				<a class="button primary" href="#projects">{t.cta.projects} ↓</a>
-				<a class="button" href={href(locale, '/notes/')}>{t.cta.notes} →</a>
+				<a class="button primary" href={href(locale, '/notes/')}>{t.cta} →</a>
 			</p>
 		</div>
 		<pre class="ascii iris" aria-hidden="true" data-ascii></pre>

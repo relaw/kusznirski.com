@@ -85,32 +85,6 @@ const scenes: Record<string, Scene> = {
 			}
 		},
 	},
-	models: {
-		length: 40,
-		loop: true,
-		draw(canvas, step) {
-			const layers = [
-				{ x: 2, nodes: [2, 4, 6] },
-				{ x: 12, nodes: [1, 3, 5, 7] },
-				{ x: 22, nodes: [1, 3, 5, 7] },
-				{ x: 32, nodes: [3, 5] },
-			];
-			for (let l = 0; l < layers.length - 1; l++)
-				for (const a of layers[l].nodes)
-					for (const b of layers[l + 1].nodes) line(canvas, layers[l].x + 1, a, layers[l + 1].x - 1, b, '.');
-			for (const layer of layers) for (const y of layer.nodes) put(canvas, layer.x, y, 'o');
-			for (let k = 0; k < 3; k++) {
-				const phase = (step * 0.08 + k / 3) % 1;
-				const l = Math.min(layers.length - 2, Math.floor(phase * (layers.length - 1)));
-				const local = phase * (layers.length - 1) - l;
-				const from = layers[l].nodes[Math.floor(hash(k + l * 3 + Math.floor(step / 40)) * layers[l].nodes.length)];
-				const to = layers[l + 1].nodes[Math.floor(hash(k * 5 + l) * layers[l + 1].nodes.length)];
-				const x = Math.round(layers[l].x + (layers[l + 1].x - layers[l].x) * local);
-				const y = Math.round(from + (to - from) * local);
-				put(canvas, x, y, '@');
-			}
-		},
-	},
 	distillation: {
 		length: 56,
 		draw(canvas, step) {

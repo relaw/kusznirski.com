@@ -22,7 +22,7 @@ export function localePaths() {
 	}));
 }
 
-type Area = 'robotics' | 'evaluation' | 'models' | 'hackathon';
+type Area = 'evaluation' | 'models' | 'hackathon';
 
 interface Strings {
 	skip: string;
@@ -31,7 +31,7 @@ interface Strings {
 	headline: string;
 	lead: string;
 	description: string[];
-	cta: { projects: string; notes: string };
+	cta: string;
 	areasTitle: string;
 	areas: { name: string; text: string }[];
 	experienceTitle: string;
@@ -69,7 +69,7 @@ export const ui: Record<Locale, Strings> = {
 		description: [
 			'AI engineer working on infrastructure, training and evaluation of language models, agents and robots.',
 		],
-		cta: { projects: 'See projects', notes: 'Read the notes' },
+		cta: 'Read the notes',
 		areasTitle: 'Four disciplines',
 		areas: [
 			{ name: 'Infrastructure', text: 'GPU servers and cloud instances, inference servers, parallel stress runs and cost guards.' },
@@ -79,7 +79,7 @@ export const ui: Record<Locale, Strings> = {
 		],
 		experienceTitle: 'Companies',
 		projectsTitle: 'Projects',
-		projectArea: { robotics: 'Robotics', evaluation: 'Evaluation', models: 'Models', hackathon: 'Hackathon' },
+		projectArea: { evaluation: 'Evaluation', models: 'Models', hackathon: 'Hackathon' },
 		latest: 'Notes',
 		more: 'All notes',
 		about: {
@@ -118,7 +118,7 @@ export const ui: Record<Locale, Strings> = {
 		description: [
 			'Inżynier AI zajmujący się infrastrukturą, treningiem i ewaluacją modeli językowych, agentów i robotów.',
 		],
-		cta: { projects: 'Zobacz projekty', notes: 'Czytaj notatki' },
+		cta: 'Czytaj notatki',
 		areasTitle: 'Cztery dyscypliny',
 		areas: [
 			{ name: 'Infrastruktura', text: 'Serwery GPU i instancje w chmurze, serwery inferencji, równoległe testy obciążeniowe i strażnicy kosztów.' },
@@ -128,7 +128,7 @@ export const ui: Record<Locale, Strings> = {
 		],
 		experienceTitle: 'Firmy',
 		projectsTitle: 'Projekty',
-		projectArea: { robotics: 'Robotyka', evaluation: 'Ewaluacja', models: 'Modele', hackathon: 'Hackathon' },
+		projectArea: { evaluation: 'Ewaluacja', models: 'Modele', hackathon: 'Hackathon' },
 		latest: 'Notatki',
 		more: 'Wszystkie notatki',
 		about: {
@@ -167,7 +167,7 @@ export const ui: Record<Locale, Strings> = {
 		description: [
 			'Інженер ШІ, що займається інфраструктурою, навчанням та оцінюванням мовних моделей, агентів і роботів.',
 		],
-		cta: { projects: 'Переглянути проєкти', notes: 'Читати нотатки' },
+		cta: 'Читати нотатки',
 		areasTitle: 'Чотири дисципліни',
 		areas: [
 			{ name: 'Інфраструктура', text: 'Сервери GPU та хмарні інстанси, сервери інференсу, паралельні навантажувальні тести й контроль витрат.' },
@@ -177,7 +177,7 @@ export const ui: Record<Locale, Strings> = {
 		],
 		experienceTitle: 'Компанії',
 		projectsTitle: 'Проєкти',
-		projectArea: { robotics: 'Робототехніка', evaluation: 'Оцінювання', models: 'Моделі', hackathon: 'Хакатон' },
+		projectArea: { evaluation: 'Оцінювання', models: 'Моделі', hackathon: 'Хакатон' },
 		latest: 'Нотатки',
 		more: 'Усі нотатки',
 		about: {
