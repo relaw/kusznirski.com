@@ -173,6 +173,27 @@ const scenes: Record<string, Scene> = {
 			}
 		},
 	},
+	declaration: {
+		length: 52,
+		size: [24, 6],
+		draw(canvas, step) {
+			const fields = ['UA > PL', 'cn 0805', 'kg 20400', 'AA1234BC'];
+			put(canvas, 0, 0, 'CMR');
+			put(canvas, 16, 0, 'RMPD100');
+			fields.forEach((field, k) => {
+				put(canvas, 0, k + 1, field);
+				const travelled = step - k * 10;
+				if (travelled < 0) return;
+				if (travelled >= 7) {
+					put(canvas, 9, k + 1, '-1:1->');
+					put(canvas, 16, k + 1, field);
+					return;
+				}
+				put(canvas, 9, k + 1, ('-'.repeat(travelled) + '>').slice(-6));
+			});
+			put(canvas, 0, 5, step >= 46 ? 'SENT  accepted' : `SENT  ${'.'.repeat(1 + (step % 3))}`);
+		},
+	},
 	relocation: {
 		length: 66,
 		size: [24, 6],

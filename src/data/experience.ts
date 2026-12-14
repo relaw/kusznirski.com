@@ -4,13 +4,26 @@ export interface Chapter {
 	years: string;
 	name: string;
 	url?: string;
-	scene: 'attention' | 'relocation' | 'courses';
+	scene: 'attention' | 'declaration' | 'relocation' | 'courses';
 	kind: Record<Locale, string>;
 	text: Record<Locale, string>;
 	sectors: Record<Locale, string[]>;
 }
 
 export const experience: Chapter[] = [
+	{
+		years: '2026–',
+		name: 'Sigil',
+		scene: 'declaration',
+		url: 'https://sigil.com.ua',
+		kind: { en: 'CTO and investor', pl: 'CTO i inwestor', uk: 'CTO та інвестор' },
+		text: {
+			en: 'A startup that turns a CMR consignment note into an RMPD100 declaration for the Polish SENT system, filed through PUESC. Built for Ukrainian carriers: OCR and AI read the CMR, the data goes into the declaration one to one, and the dispatcher confirms it before submission, because a mismatch is fined from 12\u202f000 zł. I am responsible for its technology.',
+			pl: 'Startup, który zamienia list przewozowy CMR w zgłoszenie RMPD100 do systemu SENT, składane przez PUESC. Dla ukraińskich przewoźników: OCR i AI czytają CMR, dane trafiają do zgłoszenia jeden do jednego, a dyspozytor zatwierdza je przed wysłaniem, bo kara za rozbieżność zaczyna się od 12\u202f000\u00a0zł. Odpowiadam za technologię.',
+			uk: 'Стартап, який перетворює накладну CMR на заявку RMPD100 до польської системи SENT, що подається через PUESC. Для українських перевізників: OCR і AI зчитують CMR, дані потрапляють у заявку один до одного, а диспетчер підтверджує їх перед надсиланням, бо штраф за розбіжність — від 12\u202f000\u00a0zł. Відповідаю за технології.',
+		},
+		sectors: { en: [], pl: [], uk: [] },
+	},
 	{
 		years: '2025–',
 		name: 'AI',
