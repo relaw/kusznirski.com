@@ -34,6 +34,7 @@ interface Strings {
 	cta: string;
 	areasTitle: string;
 	areas: { name: string; text: string }[];
+	hardware: string;
 	experienceTitle: string;
 	projectsTitle: string;
 	projectArea: Record<Area, string>;
@@ -63,7 +64,7 @@ export const ui: Record<Locale, Strings> = {
 	en: {
 		skip: 'Skip to content',
 		nav: { projects: 'Projects', notes: 'Notes', about: 'About', languages: 'Language' },
-		role: 'AI researcher and engineer · infrastructure · evaluation · robotics',
+		role: 'AI researcher and engineer · GPU infrastructure · evaluation · robotics',
 		headline: 'I build and test AI systems, from infrastructure and training to model evaluation.',
 		lead: 'I work with language models, agents and humanoid robots. I set up GPU infrastructure and training pipelines, distil models and run benchmarks that hold up under audit.',
 		description: [
@@ -72,11 +73,12 @@ export const ui: Record<Locale, Strings> = {
 		cta: 'Read the notes',
 		areasTitle: 'Four disciplines',
 		areas: [
-			{ name: 'Infrastructure', text: 'GPU servers and cloud instances, inference servers, parallel stress runs and cost guards.' },
+			{ name: 'Infrastructure', text: 'I run the whole GPU infrastructure, from my own server to A100, H100 and H200 in the cloud, with inference servers, deployments and costs.' },
 			{ name: 'Training', text: 'Training pipelines, model distillation, motion-imitation policies in simulation.' },
 			{ name: 'Evaluation', text: 'Benchmark batteries, model comparisons, run audits and quality gates before every run.' },
 			{ name: 'Agents', text: 'Tool calling and multi-turn conversations, measured on BFCL and tau-bench.' },
 		],
+		hardware: 'Hardware I work on',
 		experienceTitle: 'Companies',
 		projectsTitle: 'Projects',
 		projectArea: { evaluation: 'Evaluation', models: 'Models', hackathon: 'Hackathon' },
@@ -112,7 +114,7 @@ export const ui: Record<Locale, Strings> = {
 	pl: {
 		skip: 'Przejdź do treści',
 		nav: { projects: 'Projekty', notes: 'Notatki', about: 'O stronie', languages: 'Język' },
-		role: 'Badacz i inżynier AI · infrastruktura · ewaluacja · robotyka',
+		role: 'Badacz i inżynier AI · infrastruktura GPU · ewaluacja · robotyka',
 		headline: 'Buduję i sprawdzam systemy AI, od infrastruktury i treningu po ewaluację modeli.',
 		lead: 'Pracuję z modelami językowymi, agentami i robotami humanoidalnymi. Stawiam infrastrukturę GPU i pipeline’y treningu, destyluję modele i prowadzę benchmarki, które wytrzymują audyt.',
 		description: [
@@ -121,11 +123,12 @@ export const ui: Record<Locale, Strings> = {
 		cta: 'Czytaj notatki',
 		areasTitle: 'Cztery dyscypliny',
 		areas: [
-			{ name: 'Infrastruktura', text: 'Serwery GPU i instancje w chmurze, serwery inferencji, równoległe testy obciążeniowe i strażnicy kosztów.' },
+			{ name: 'Infrastruktura', text: 'Zarządzam całą infrastrukturą GPU, od własnego serwera po A100, H100 i H200 w chmurze, razem z serwerami inferencji, wdrożeniami i kosztami.' },
 			{ name: 'Trening', text: 'Pipeline’y treningu, destylacja modeli, polityki naśladowania ruchu w symulacji.' },
 			{ name: 'Ewaluacja', text: 'Baterie benchmarków, porównania modeli, audyt przebiegów i bramki jakości przed każdym przebiegiem.' },
 			{ name: 'Agenci', text: 'Wywoływanie narzędzi i rozmowy wieloetapowe, mierzone na BFCL i tau-bench.' },
 		],
+		hardware: 'Sprzęt, na którym pracuję',
 		experienceTitle: 'Firmy',
 		projectsTitle: 'Projekty',
 		projectArea: { evaluation: 'Ewaluacja', models: 'Modele', hackathon: 'Hackathon' },
@@ -161,7 +164,7 @@ export const ui: Record<Locale, Strings> = {
 	uk: {
 		skip: 'Перейти до змісту',
 		nav: { projects: 'Проєкти', notes: 'Нотатки', about: 'Про сайт', languages: 'Мова' },
-		role: 'Дослідник та інженер ШІ · інфраструктура · оцінювання · робототехніка',
+		role: 'Дослідник та інженер ШІ · інфраструктура GPU · оцінювання · робототехніка',
 		headline: 'Будую та перевіряю системи ШІ, від інфраструктури й навчання до оцінювання моделей.',
 		lead: 'Працюю з мовними моделями, агентами й гуманоїдними роботами. Розгортаю інфраструктуру GPU і пайплайни навчання, дистилюю моделі та проводжу бенчмарки, що витримують аудит.',
 		description: [
@@ -170,11 +173,12 @@ export const ui: Record<Locale, Strings> = {
 		cta: 'Читати нотатки',
 		areasTitle: 'Чотири дисципліни',
 		areas: [
-			{ name: 'Інфраструктура', text: 'Сервери GPU та хмарні інстанси, сервери інференсу, паралельні навантажувальні тести й контроль витрат.' },
+			{ name: 'Інфраструктура', text: 'Керую всією інфраструктурою GPU, від власного сервера до A100, H100 і H200 у хмарі, разом із серверами інференсу, деплоями й витратами.' },
 			{ name: 'Навчання', text: 'Пайплайни навчання, дистиляція моделей, політики імітації руху в симуляції.' },
 			{ name: 'Оцінювання', text: 'Батареї бенчмарків, порівняння моделей, аудит прогонів і перевірки якості перед кожним прогоном.' },
 			{ name: 'Агенти', text: 'Виклик інструментів і багатокрокові розмови, виміряні на BFCL і tau-bench.' },
 		],
+		hardware: 'Обладнання, з яким працюю',
 		experienceTitle: 'Компанії',
 		projectsTitle: 'Проєкти',
 		projectArea: { evaluation: 'Оцінювання', models: 'Моделі', hackathon: 'Хакатон' },
