@@ -30,10 +30,16 @@ export default defineHastPlugin({
 		if (value !== node.value) ctx.setField(node, 'value', value);
 	},
 	element: {
-		filter: ['h2', 'a'],
+		filter: ['h2', 'a', 'sup'],
 		visit(node, ctx) {
 			const locale = localeOf(ctx.fileURL);
 			if (!locale) return;
+			if (node.tagName === 'sup') {
+				const index = ctx.indexOf(node);
+				const next = index === undefined ? undefined : ctx.parent(node).children[index + 1];
+				if (next?.type === 'element' && next.tagName === 'sup') ctx.appendChild(node, { type: 'text', value: ',' });
+				return;
+			}
 			const strings = FOOTNOTES[locale];
 			if (node.properties.id === 'footnote-label') {
 				ctx.setField(node, 'children', [{ type: 'text', value: strings.label }]);

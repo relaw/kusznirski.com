@@ -1213,11 +1213,6 @@ h3 {
 	text-decoration: none;
 }
 
-.prose sup:has(+ sup) a::after,
-.prose sup:has(+ .sidenote + sup) a::after {
-	content: ',';
-}
-
 .prose .footnotes {
 	margin-top: 3.5rem;
 	padding-top: 1.5rem;
