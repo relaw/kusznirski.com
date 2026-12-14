@@ -6,6 +6,7 @@ import { projects } from '../../data/projects';
 import { AUTHOR, type Locale, href, localePaths, locales, ui } from '../../i18n';
 import Page from '../../layouts/Page.astro';
 import { notesFor } from '../../lib/notes';
+import { tidy } from '../../lib/typography';
 
 export const getStaticPaths = localePaths;
 
@@ -24,8 +25,8 @@ const alternates = Object.fromEntries(locales.map((other) => [other, href(other)
 		<div>
 			<p class="who">{AUTHOR}</p>
 			<p class="chip">{t.role}</p>
-			<h1>{t.headline}</h1>
-			<p class="lead">{t.lead}</p>
+			<h1>{tidy(t.headline, locale)}</h1>
+			<p class="lead">{tidy(t.lead, locale)}</p>
 			<p class="actions">
 				<a class="button primary" href="#projects">{t.cta.projects} ↓</a>
 				<a class="button" href={href(locale, '/notes/')}>{t.cta.notes} →</a>
@@ -42,35 +43,7 @@ const alternates = Object.fromEntries(locales.map((other) => [other, href(other)
 					<li>
 						<span class="index">{String(index + 1).padStart(2, '0')}</span>
 						<h3>{area.name}</h3>
-						<p>{area.text}</p>
-					</li>
-				))
-			}
-		</ol>
-	</section>
-
-	<section class="section wrap" aria-labelledby="experience">
-		<h2 id="experience" class="section-title">{t.experienceTitle}</h2>
-		<ol class="chapters">
-			{
-				experience.map((chapter) => (
-					<li>
-						<div class="when">
-							<p class="years">{chapter.years}</p>
-							<pre class="glyph" aria-hidden="true" data-vignette={chapter.scene} />
-						</div>
-						<div>
-							<h3>{chapter.url ? <a href={chapter.url} rel="noopener">{chapter.name} ↗</a> : chapter.name}</h3>
-							<p class="kind">{chapter.kind[locale]}</p>
-							<p>{chapter.text[locale]}</p>
-							{chapter.sectors[locale].length > 0 && (
-								<ul class="tags">
-									{chapter.sectors[locale].map((sector) => (
-										<li>{sector}</li>
-									))}
-								</ul>
-							)}
-						</div>
+						<p>{tidy(area.text, locale)}</p>
 					</li>
 				))
 			}
@@ -89,7 +62,7 @@ const alternates = Object.fromEntries(locales.map((other) => [other, href(other)
 							<span>{project.year}</span>
 						</p>
 						<h3>{project.name}</h3>
-						<p>{project.text[locale]}</p>
+						<p>{tidy(project.text[locale], locale)}</p>
 						{project.tags.length > 0 && (
 							<ul class="tags">
 								{project.tags.map((tag) => (
@@ -124,10 +97,38 @@ const alternates = Object.fromEntries(locales.map((other) => [other, href(other)
 		)
 	}
 
+	<section class="section wrap" aria-labelledby="companies">
+		<h2 id="companies" class="section-title">{t.experienceTitle}</h2>
+		<ol class="chapters">
+			{
+				experience.map((chapter) => (
+					<li>
+						<div class="when">
+							<p class="years">{chapter.years}</p>
+							<pre class="glyph" aria-hidden="true" data-vignette={chapter.scene} />
+						</div>
+						<div>
+							<h3>{chapter.url ? <a href={chapter.url} rel="noopener">{chapter.name} ↗</a> : chapter.name}</h3>
+							<p class="kind">{chapter.kind[locale]}</p>
+							<p>{tidy(chapter.text[locale], locale)}</p>
+							{chapter.sectors[locale].length > 0 && (
+								<ul class="tags">
+									{chapter.sectors[locale].map((sector) => (
+										<li>{sector}</li>
+									))}
+								</ul>
+							)}
+						</div>
+					</li>
+				))
+			}
+		</ol>
+	</section>
+
 	<section class="section wrap" aria-labelledby="about">
 		<div class="about">
 			<h2 id="about">{t.about.title}</h2>
-			{t.about.text.map((paragraph) => <p>{paragraph}</p>)}
+			{t.about.text.map((paragraph) => <p>{tidy(paragraph, locale)}</p>)}
 			<p class="actions">
 				<a class="button primary" href={href(locale, '/notes/')}>{t.about.notes} →</a>
 				<a class="button" href={contact.linkedin} rel="me">{t.about.linkedin} ↗</a>

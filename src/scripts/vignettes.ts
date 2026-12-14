@@ -155,24 +155,6 @@ const scenes: Record<string, Scene> = {
 			if (step >= stages.length * per) put(canvas, 0, 8, '>> loan closed');
 		},
 	},
-	attention: {
-		length: 40,
-		size: [24, 6],
-		draw(canvas, step) {
-			const ramp = ' .:-=+*#';
-			const tokens = 'tokens';
-			const t = Math.min(step, 40);
-			for (let y = 0; y < 6; y++) {
-				if (step < y * 4) continue;
-				put(canvas, 0, y, tokens[y]);
-				for (let x = 0; x <= y; x++) {
-					const v = 0.5 + 0.5 * Math.sin(t * 0.12 + x * 1.3 - y * 0.7 + hash(x * 6 + y) * 3);
-					const weight = (x === y ? 0.5 : 0) + v * 0.6;
-					put(canvas, 3 + x * 3, y, ramp[Math.min(ramp.length - 1, Math.floor(weight * ramp.length))].repeat(2));
-				}
-			}
-		},
-	},
 	declaration: {
 		length: 52,
 		size: [24, 6],
