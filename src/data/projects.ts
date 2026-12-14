@@ -58,15 +58,16 @@ export const projects: Project[] = [
 		},
 	},
 	{
-		name: 'Solana Hackathon',
+		name: 'Colosseum',
 		year: '2025',
 		area: 'hackathon',
 		scene: 'lending',
 		tags: ['Solana', 'Rust', 'Anchor', 'ZK', 'Reclaim Protocol'],
+		links: [{ label: { en: 'Colosseum', pl: 'Colosseum', uk: 'Colosseum' }, url: 'https://www.colosseum.com/' }],
 		text: {
-			en: 'Lyhva, undercollateralized lending on Solana. A Rust smart contract (Anchor) handles liquidity pools, deposits, loans, repayment, liquidation and a borrower profile. The credit score comes from off-chain data, such as income, proven with zero-knowledge proofs, so the borrower never reveals the raw data.',
-			pl: 'Lyhva, pożyczki z niepełnym zabezpieczeniem na Solanie. Kontrakt w Rust (Anchor) obsługuje pule płynności, depozyty, pożyczki, spłaty, likwidacje i profil pożyczkobiorcy. Ocena kredytowa powstaje z danych spoza łańcucha, na przykład o dochodach, potwierdzonych dowodami zerowej wiedzy, więc pożyczkobiorca nie ujawnia samych danych.',
-			uk: 'Lyhva, кредити з неповним забезпеченням на Solana. Смартконтракт на Rust (Anchor) обслуговує пули ліквідності, депозити, позики, погашення, ліквідації та профіль позичальника. Кредитна оцінка будується з позаланцюгових даних, наприклад про дохід, підтверджених доказами з нульовим розголошенням, тож позичальник не розкриває самих даних.',
+			en: 'Lyhva, my project for the Colosseum Solana hackathon, offers undercollateralized lending on Solana. A Rust smart contract (Anchor) handles liquidity pools, deposits, loans, repayment, liquidation and a borrower profile. The credit score comes from off-chain data, such as income, proven with zero-knowledge proofs, so the borrower never reveals the raw data.',
+			pl: 'Lyhva, mój projekt na hackathon Solany w Colosseum, daje pożyczki z niepełnym zabezpieczeniem na Solanie. Kontrakt w Rust (Anchor) obsługuje pule płynności, depozyty, pożyczki, spłaty, likwidacje i profil pożyczkobiorcy. Ocena kredytowa powstaje z danych spoza łańcucha, na przykład o dochodach, potwierdzonych dowodami zerowej wiedzy, więc pożyczkobiorca nie ujawnia samych danych.',
+			uk: 'Lyhva, мій проєкт на хакатон Solana в Colosseum, дає кредити з неповним забезпеченням на Solana. Смартконтракт на Rust (Anchor) обслуговує пули ліквідності, депозити, позики, погашення, ліквідації та профіль позичальника. Кредитна оцінка будується з позаланцюгових даних, наприклад про дохід, підтверджених доказами з нульовим розголошенням, тож позичальник не розкриває самих даних.',
 		},
 	},
 ];
