@@ -4,6 +4,7 @@ import Bars from '../../../components/Bars.astro';
 import Callout from '../../../components/Callout.astro';
 import Figure from '../../../components/Figure.astro';
 import { AUTHOR, AUTHOR_SHORT, LANGUAGE_NAMES, SITE, defaultLocale, href, ui } from '../../../i18n';
+import { tidy } from '../../../lib/typography';
 import Page from '../../../layouts/Page.astro';
 import { type Note, allNotes, isoDate, longDate, noteHref, noteNumber } from '../../../lib/notes';
 
@@ -67,7 +68,7 @@ const alternates = Object.fromEntries(
 				<span class="no">#{number}</span>
 				{draft && <span class="badge">{t.draft}</span>}
 			</p>
-			<h1 class="title">{title}</h1>
+			<h1 class="title">{tidy(title, locale)}</h1>
 			<p class="byline">
 				<span class="author">{AUTHOR}</span>
 				<time datetime={isoDate(pubDate)}>{longDate(pubDate, locale)}</time>
@@ -84,7 +85,7 @@ const alternates = Object.fromEntries(
 				{
 					others.length > 0 && (
 						<span>
-							{t.alsoIn}:{' '}
+							{t.alsoIn}{' '}
 							{others.map((other, index) => (
 								<>
 									{index > 0 && ', '}
@@ -102,7 +103,7 @@ const alternates = Object.fromEntries(
 
 		<section class="abstract">
 			<h2 class="label">{t.abstract}</h2>
-			<p>{description}</p>
+			<p>{tidy(description, locale)}</p>
 		</section>
 
 		{

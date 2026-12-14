@@ -11,6 +11,11 @@ export function isLocale(value: string | undefined): value is Locale {
 	return locales.includes(value as Locale);
 }
 
+export function localeFromPath(pathname: string): Locale {
+	const segment = pathname.split('/')[1];
+	return isLocale(segment) ? segment : defaultLocale;
+}
+
 export function href(locale: Locale, path = '/'): string {
 	return locale === defaultLocale ? path : `/${locale}${path}`;
 }

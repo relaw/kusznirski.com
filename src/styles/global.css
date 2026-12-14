@@ -1187,6 +1187,12 @@ h3 {
 	padding-right: 0;
 }
 
+.prose th[style*='right'],
+.prose td[style*='right'] {
+	text-align: right;
+	white-space: nowrap;
+}
+
 .prose th {
 	border-bottom-color: var(--border-strong);
 	color: var(--muted);
@@ -1205,6 +1211,11 @@ h3 {
 	font-size: 0.72em;
 	font-weight: 600;
 	text-decoration: none;
+}
+
+.prose sup:has(+ sup) a::after,
+.prose sup:has(+ .sidenote + sup) a::after {
+	content: ',';
 }
 
 .prose .footnotes {
@@ -1284,8 +1295,14 @@ h3 {
 	font-weight: 600;
 }
 
+/* Charts keep a readable text size on phones and scroll sideways instead of shrinking. */
+.fig-body:has(> svg) {
+	overflow-x: auto;
+}
+
 .fig svg {
 	display: block;
+	min-width: 34rem;
 	max-width: 100%;
 	height: auto;
 	color: var(--text-body);
@@ -1428,8 +1445,13 @@ h3 {
 		grid-column: main;
 	}
 
-	.fig.wide {
+	.fig.wide,
+	.prose .wide-table table {
 		margin-right: -19rem;
+	}
+
+	.prose .wide-table table {
+		max-width: calc(100% + 19rem);
 	}
 
 	.has-sidenotes .sidenote {

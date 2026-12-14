@@ -1,4 +1,7 @@
 ---
+import { localeFromPath } from '../i18n';
+import { tidy } from '../lib/typography';
+
 interface Row {
 	label: string;
 	value: number;
@@ -14,6 +17,8 @@ interface Props {
 
 const { rows, unit = '', digits = 1 } = Astro.props;
 const max = Astro.props.max ?? Math.max(...rows.map((row) => row.value));
+const locale = localeFromPath(Astro.url.pathname);
+const number = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const width = (value: number) => `${Math.max(0, Math.min(100, (value / max) * 100)).toFixed(2)}%`;
 ---
 
@@ -21,14 +26,11 @@ const width = (value: number) => `${Math.max(0, Math.min(100, (value / max) * 10
 	{
 		rows.map((row) => (
 			<div role="row" style="display: contents">
-				<span role="rowheader">{row.label}</span>
+				<span role="rowheader">{tidy(row.label, locale)}</span>
 				<span class="track" aria-hidden="true">
 					<span class:list={['fill', { mark: row.mark }]} style={`width: ${width(row.value)}`} />
 				</span>
-				<span class="value" role="cell">
-					{row.value.toFixed(digits)}
-					{unit}
-				</span>
+				<span class="value" role="cell">{`${number.format(row.value)}${unit}`}</span>
 			</div>
 		))
 	}

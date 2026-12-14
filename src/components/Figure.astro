@@ -1,13 +1,17 @@
 ---
+import { localeFromPath } from '../i18n';
+import { tidy } from '../lib/typography';
+
 interface Props {
 	caption: string;
 	wide?: boolean;
 }
 
 const { caption, wide = false } = Astro.props;
+const text = tidy(caption, localeFromPath(Astro.url.pathname));
 ---
 
 <figure class:list={['fig', { wide }]}>
 	<div class="fig-body"><slot /></div>
-	<figcaption>{caption}</figcaption>
+	<figcaption>{text}</figcaption>
 </figure>
