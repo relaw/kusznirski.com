@@ -115,11 +115,6 @@ p {
 	text-wrap: pretty;
 }
 
-.areas p {
-	hyphens: auto;
-	hyphenate-limit-chars: 7 3 3;
-}
-
 ::selection {
 	background: color-mix(in srgb, var(--accent-text) 35%, transparent);
 }
@@ -570,28 +565,8 @@ h3 {
 	color: var(--muted);
 	font-size: 1rem;
 	line-height: 1.6;
-}
-
-.hardware {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 0.5rem 1.5rem;
-	margin-top: 3rem;
-	padding-top: 1.25rem;
-	border-top: 1px dashed var(--border);
-}
-
-.hardware p {
-	margin: 0;
-	color: var(--faint);
-	font-family: var(--font-code);
-	font-size: 0.8125rem;
-}
-
-.hardware .tags {
-	margin: 0;
-	padding: 0;
+	hyphens: manual;
+	text-wrap: pretty;
 }
 
 .chapters {

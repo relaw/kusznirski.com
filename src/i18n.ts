@@ -39,7 +39,6 @@ interface Strings {
 	cta: string;
 	areasTitle: string;
 	areas: { name: string; text: string }[];
-	hardware: string;
 	experienceTitle: string;
 	projectsTitle: string;
 	projectArea: Record<Area, string>;
@@ -78,12 +77,11 @@ export const ui: Record<Locale, Strings> = {
 		cta: 'Read the notes',
 		areasTitle: 'Four disciplines',
 		areas: [
-			{ name: 'Infrastructure', text: 'I run the whole GPU infrastructure, from my own server to A100, H100 and H200 in the cloud, with inference servers, deployments and costs.' },
-			{ name: 'Training', text: 'Training pipelines, model distillation, motion-imitation policies in simulation.' },
-			{ name: 'Evaluation', text: 'Benchmark batteries, model comparisons, run audits and quality gates before every run.' },
-			{ name: 'Agents', text: 'Tool calling and multi-turn conversations, measured on BFCL and tau-bench.' },
+			{ name: 'Infrastructure', text: 'GPU servers from RTX 3090 to H100 and H200, vLLM inference, deployments and cost control.' },
+			{ name: 'Training', text: 'Training pipelines, model distillation and motion imitation for humanoid robots.' },
+			{ name: 'Evaluation', text: 'Benchmark batteries, paired model comparisons and quality gates that check every run.' },
+			{ name: 'Agents', text: 'Tool calling and multi-turn dialogue, measured with BFCL, τ²-⁠bench and Claw-⁠Eval.' },
 		],
-		hardware: 'Hardware I work on',
 		experienceTitle: 'Companies',
 		projectsTitle: 'Projects',
 		projectArea: { evaluation: 'Evaluation', models: 'Models', hackathon: 'Hackathon' },
@@ -128,12 +126,11 @@ export const ui: Record<Locale, Strings> = {
 		cta: 'Czytaj notatki',
 		areasTitle: 'Cztery dyscypliny',
 		areas: [
-			{ name: 'Infrastruktura', text: 'Zarządzam całą infrastrukturą GPU, od własnego serwera po A100, H100 i H200 w chmurze, razem z serwerami inferencji, wdrożeniami i kosztami.' },
-			{ name: 'Trening', text: 'Pipeline’y treningu, destylacja modeli, polityki naśladowania ruchu w symulacji.' },
-			{ name: 'Ewaluacja', text: 'Baterie benchmarków, porównania modeli, audyt przebiegów i bramki jakości przed każdym przebiegiem.' },
-			{ name: 'Agenci', text: 'Wywoływanie narzędzi i rozmowy wieloetapowe, mierzone na BFCL i tau-bench.' },
+			{ name: 'Infrastruktura', text: 'Serwery GPU od RTX 3090 po H100 i H200, inferencja na vLLM, wdrożenia i kontrola kosztów.' },
+			{ name: 'Trening', text: 'Pipeline’y treningu, destylacja modeli i naśladowanie ruchu dla robotów humanoidalnych.' },
+			{ name: 'Ewaluacja', text: 'Baterie benchmarków, porównania modeli parami i bramki jakości, które sprawdzają każdy przebieg.' },
+			{ name: 'Agenci', text: 'Wywoływanie narzędzi i rozmowy wieloturowe, mierzone na BFCL, τ²-⁠bench i Claw-⁠Eval.' },
 		],
-		hardware: 'Sprzęt, na którym pracuję',
 		experienceTitle: 'Firmy',
 		projectsTitle: 'Projekty',
 		projectArea: { evaluation: 'Ewaluacja', models: 'Modele', hackathon: 'Hackathon' },
@@ -178,12 +175,11 @@ export const ui: Record<Locale, Strings> = {
 		cta: 'Читати нотатки',
 		areasTitle: 'Чотири дисципліни',
 		areas: [
-			{ name: 'Інфраструктура', text: 'Керую всією інфраструктурою GPU, від власного сервера до A100, H100 і H200 у хмарі, разом із серверами інференсу, деплоями й витратами.' },
-			{ name: 'Навчання', text: 'Пайплайни навчання, дистиляція моделей, політики імітації руху в симуляції.' },
-			{ name: 'Оцінювання', text: 'Батареї бенчмарків, порівняння моделей, аудит прогонів і перевірки якості перед кожним прогоном.' },
-			{ name: 'Агенти', text: 'Виклик інструментів і багатокрокові розмови, виміряні на BFCL і tau-bench.' },
+			{ name: 'Інфраструктура', text: 'Сервери GPU від RTX 3090 до H100 і H200, інференс на vLLM, деплой і контроль витрат.' },
+			{ name: 'Навчання', text: 'Пайплайни навчання, дистиляція моделей та імітація руху для гуманоїдних роботів.' },
+			{ name: 'Оцінювання', text: 'Батареї бенчмарків, попарні порівняння моделей і перевірки якості, що контролюють кожен прогін.' },
+			{ name: 'Агенти', text: 'Виклик інструментів і багатокрокові діалоги, виміряні на BFCL, τ²-⁠bench і Claw-⁠Eval.' },
 		],
-		hardware: 'Обладнання, з яким працюю',
 		experienceTitle: 'Компанії',
 		projectsTitle: 'Проєкти',
 		projectArea: { evaluation: 'Оцінювання', models: 'Моделі', hackathon: 'Хакатон' },
