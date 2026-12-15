@@ -14,37 +14,52 @@ interface Props {
 
 const TEXT: Record<Locale, Record<string, string>> = {
 	en: {
-		score: 'Score',
-		tasks: 'Tasks',
-		trials: 'Count trials instead of tasks, four per task',
-		rerun: 'Draw 20 new task sets',
-		interval: 'interval',
-		width: 'width',
-		narrow: 'too narrow',
-		runs: '20 new sets of {n} tasks of the same difficulty scored from {lo} to {hi}%. Outside the interval {out} of 20.',
-		model: 'In the simulation the model passes a task in all four trials or in none.',
+		step1: 'Pick a score from this note',
+		step2: 'Measure the same model 20 more times, each on a new set of tasks',
+		step3: 'Now count the trials instead of the tasks',
+		rerun: 'Measure 20 times',
+		trials: 'four trials per task, each counted separately',
+		point: 'measured score',
+		band: '95% interval',
+		run: 'score on a new task set',
+		read: '{score}% on {n} tasks. The true skill most likely lies between {lo} and {hi}%.',
+		readTrials: 'Counted as {n} trials the interval shrinks to {lo}–{hi}%. The measurement itself has not changed.',
+		runs: 'New measurements scored from {lo} to {hi}%. {in} of 20 fall inside the interval, {out} outside.',
+		verdictTasks: 'Counted by tasks the interval does its job, about one in twenty may fall outside.',
+		verdictTrials: 'Counted by trials it promises more certainty than the data holds.',
+		model: 'Simulation. The model passes a task in all four trials or in none, the way a model usually fails a hard task in every trial.',
 	},
 	pl: {
-		score: 'Wynik',
-		tasks: 'Liczba zadań',
-		trials: 'Licz po próbach zamiast po zadaniach, cztery na zadanie',
-		rerun: 'Wylosuj 20 nowych zestawów zadań',
-		interval: 'przedział',
-		width: 'szerokość',
-		narrow: 'za wąski',
-		runs: '20 nowych zestawów po {n} zadań tej samej trudności dało wyniki od {lo} do {hi}%. Poza przedziałem {out} z 20.',
-		model: 'W symulacji model zalicza zadanie we wszystkich czterech próbach albo w żadnej.',
+		step1: 'Wybierz wynik z tej notatki',
+		step2: 'Zmierz ten sam model jeszcze 20 razy, za każdym razem na nowym zestawie zadań',
+		step3: 'Teraz policz próby zamiast zadań',
+		rerun: 'Zmierz 20 razy',
+		trials: 'cztery próby na zadanie, każda liczona osobno',
+		point: 'zmierzony wynik',
+		band: 'przedział 95%',
+		run: 'wynik na nowym zestawie zadań',
+		read: '{score}% na {n} zadaniach. Prawdziwa skuteczność modelu leży najpewniej między {lo} a {hi}%.',
+		readTrials: 'Po {n} próbach przedział zwęża się do {lo}–{hi}%. Sam pomiar się nie zmienił.',
+		runs: 'Nowe pomiary dały od {lo} do {hi}%. W przedziale {in} z 20, poza nim {out}.',
+		verdictTasks: 'Liczony po zadaniach przedział działa, poza nim może wypaść mniej więcej jeden wynik na dwadzieścia.',
+		verdictTrials: 'Liczony po próbach obiecuje więcej pewności, niż dają dane.',
+		model: 'Symulacja. Model zalicza zadanie we wszystkich czterech próbach albo w żadnej, tak jak model zwykle oblewa trudne zadanie w każdej próbie.',
 	},
 	uk: {
-		score: 'Результат',
-		tasks: 'Кількість завдань',
-		trials: 'Рахувати за спробами замість завдань, по чотири на завдання',
-		rerun: 'Витягти 20 нових наборів завдань',
-		interval: 'інтервал',
-		width: 'ширина',
-		narrow: 'завузький',
-		runs: '20 нових наборів по {n} завдань тієї ж складності дали від {lo} до {hi}%. Поза інтервалом {out} з 20.',
-		model: 'У симуляції модель проходить завдання в усіх чотирьох спробах або в жодній.',
+		step1: 'Оберіть результат із цієї нотатки',
+		step2: 'Виміряйте ту саму модель ще 20 разів, щоразу на новому наборі завдань',
+		step3: 'Тепер рахуйте спроби замість завдань',
+		rerun: 'Виміряти 20 разів',
+		trials: 'чотири спроби на завдання, кожна окремо',
+		point: 'виміряний результат',
+		band: 'інтервал 95%',
+		run: 'результат на новому наборі',
+		read: '{score}% на {n} завданнях. Справжня здатність моделі найпевніше лежить між {lo} і {hi}%.',
+		readTrials: 'За {n} спробами інтервал звужується до {lo}–{hi}%. Сам вимір не змінився.',
+		runs: 'Нові виміри дали від {lo} до {hi}%. В інтервалі {in} з 20, поза ним {out}.',
+		verdictTasks: 'Рахований за завданнями інтервал працює, поза ним може випасти приблизно один результат із двадцяти.',
+		verdictTrials: 'Рахований за спробами обіцяє більше певності, ніж дають дані.',
+		model: 'Симуляція. Модель проходить завдання в усіх чотирьох спробах або в жодній, так, як модель зазвичай провалює складне завдання в кожній спробі.',
 	},
 };
 
@@ -55,9 +70,12 @@ const first = presets[0];
 const [lo, hi] = wilson(first.score / 100, first.tasks);
 const pct = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const X = (value: number) => 16 + value * 368;
+const fill = (template: string, values: Record<string, string>) =>
+	template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
 ---
 
 <div class="ci-lab" data-ci data-text={JSON.stringify(t)} data-locale={locale}>
+	<p class="ci-step" hidden><b>1</b>{t.step1}</p>
 	<div class="ci-presets" hidden>
 		{
 			presets.map((preset, index) => (
@@ -82,23 +100,22 @@ const X = (value: number) => 16 + value * 368;
 		<circle class="ci-point" cx={X(first.score / 100)} cy="30" r="5" />
 		<g class="ci-runs"></g>
 	</svg>
+	<p class="ci-legend" aria-hidden="true">
+		<span class="key-point">{t.point}</span>
+		<span class="key-band">{t.band}</span>
+		<span class="key-run">{t.run}</span>
+	</p>
 	<p class="ci-read" aria-live="polite">
-		{`${pct.format(first.score)}% · ${t.interval} ${pct.format(lo * 100)}–${pct.format(hi * 100)}% · ${t.width} ${pct.format((hi - lo) * 100)} pp`}
+		{fill(t.read, { score: pct.format(first.score), n: String(first.tasks), lo: pct.format(lo * 100), hi: pct.format(hi * 100) })}
 	</p>
 	<div class="ci-controls" hidden>
-		<label>
-			<span>{t.score} <output data-out="score">{pct.format(first.score)}%</output></span>
-			<input type="range" name="score" min="0" max="100" step="0.5" value={first.score} />
-		</label>
-		<label>
-			<span>{t.tasks} <output data-out="tasks">{first.tasks}</output></span>
-			<input type="range" name="tasks" min="10" max="500" step="1" value={first.tasks} />
-		</label>
+		<p class="ci-step"><b>2</b>{t.step2}</p>
+		<button type="button" class="ci-rerun">{t.rerun}</button>
+		<p class="ci-step"><b>3</b>{t.step3}</p>
 		<label class="ci-check">
 			<input type="checkbox" name="trials" />
 			<span>{t.trials}</span>
 		</label>
-		<button type="button" class="ci-rerun">{t.rerun}</button>
 		<p class="ci-runs-read" aria-live="polite"></p>
 		<p class="ci-model">{t.model}</p>
 	</div>

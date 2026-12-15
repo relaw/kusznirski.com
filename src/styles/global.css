@@ -1669,11 +1669,11 @@ h3 {
 }
 
 .ci-read {
-	margin: 0.4rem 0 0;
+	margin: 0.5rem 0 0;
 	color: var(--text);
-	font-family: var(--font-code);
-	font-size: 0.8125rem;
+	font-size: 0.875rem;
 	font-variant-numeric: tabular-nums;
+	text-wrap: pretty;
 }
 
 .ci-presets {
@@ -1701,35 +1701,91 @@ h3 {
 	color: var(--text);
 }
 
+.ci-lab {
+	hyphens: manual;
+}
+
 .ci-controls {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 0.75rem 1.5rem;
-	margin-top: 1rem;
+	gap: 0.6rem;
+	margin-top: 1.1rem;
 	font-size: 0.875rem;
 }
 
-.ci-controls label {
-	display: grid;
-	gap: 0.3rem;
-}
-
-.ci-controls output {
-	color: var(--text);
-	font-family: var(--font-code);
-	font-variant-numeric: tabular-nums;
-}
-
-.ci-controls input[type='range'] {
-	width: 100%;
-	accent-color: var(--accent-text);
-}
-
-.ci-controls .ci-check {
+.ci-step {
 	display: flex;
-	grid-column: 1 / -1;
+	gap: 0.6rem;
+	align-items: baseline;
+	margin: 0.4rem 0 0;
+	color: var(--text);
+	font-size: 0.875rem;
+	text-wrap: pretty;
+}
+
+.ci-step b {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 1.35rem;
+	height: 1.35rem;
+	border: 1px solid var(--border);
+	border-radius: 50%;
+	color: var(--muted);
+	font-family: var(--font-code);
+	font-size: 0.75rem;
+	font-weight: 400;
+}
+
+.ci-lab > .ci-step {
+	margin: 0 0 0.6rem;
+}
+
+.ci-legend {
+	display: none;
+	flex-wrap: wrap;
+	gap: 0.3rem 1.1rem;
+	margin: 0.2rem 0 0;
+	color: var(--muted);
+	font-size: 0.8125rem;
+}
+
+.ci-lab.live .ci-legend {
+	display: flex;
+}
+
+.ci-legend span::before {
+	content: '';
+	display: inline-block;
+	margin-right: 0.4rem;
+	vertical-align: 0.05em;
+}
+
+.key-point::before {
+	width: 0.6rem;
+	height: 0.6rem;
+	border-radius: 50%;
+	background: var(--text);
+}
+
+.key-band::before {
+	width: 1.2rem;
+	height: 0.6rem;
+	border: 1px solid var(--accent-text);
+	border-radius: 2px;
+	background: var(--accent-soft);
+}
+
+.key-run::before {
+	width: 2px;
+	height: 0.8rem;
+	background: var(--accent-text);
+}
+
+.ci-check {
+	display: flex;
 	gap: 0.5rem;
 	align-items: baseline;
+	padding-left: 1.95rem;
 }
 
 .ci-check input {
@@ -1738,14 +1794,17 @@ h3 {
 
 .ci-rerun {
 	justify-self: start;
-	grid-column: 1 / -1;
+	margin-left: 1.95rem;
 }
 
 .ci-runs-read,
 .ci-model {
-	grid-column: 1 / -1;
 	margin: 0;
 	text-wrap: pretty;
+}
+
+.ci-runs-read {
+	color: var(--text);
 }
 
 .ci-runs-read:empty {
@@ -1768,12 +1827,6 @@ h3 {
 	line-height: 1.35;
 	white-space: pre;
 	overflow: hidden;
-}
-
-@media (max-width: 40rem) {
-	.ci-controls {
-		grid-template-columns: 1fr;
-	}
 }
 
 /* Reveal: without the motion class every figure shows its final frame. */

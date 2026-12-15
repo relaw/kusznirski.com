@@ -73,8 +73,8 @@ function labs() {
 	document.querySelectorAll<HTMLElement>('[data-ci]').forEach((lab) => {
 		const text = JSON.parse(lab.dataset.text ?? '{}') as Record<string, string>;
 		const pct = new Intl.NumberFormat(lab.dataset.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-		const score = lab.querySelector<HTMLInputElement>('input[name="score"]')!;
-		const tasks = lab.querySelector<HTMLInputElement>('input[name="tasks"]')!;
+		const fill = (template: string, values: Record<string, string | number>) =>
+			template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
 		const trials = lab.querySelector<HTMLInputElement>('input[name="trials"]')!;
 		const band = lab.querySelector<SVGRectElement>('.ci-band')!;
 		const point = lab.querySelector<SVGCircleElement>('.ci-point')!;
@@ -83,51 +83,53 @@ function labs() {
 		const runsRead = lab.querySelector<HTMLElement>('.ci-runs-read')!;
 		const presets = [...lab.querySelectorAll<HTMLButtonElement>('.ci-presets button')];
 		const X = (share: number) => 16 + share * 368;
+		let share = Number(presets[0].dataset.score) / 100;
+		let tasks = Number(presets[0].dataset.tasks);
 		let interval: [number, number] = [0, 1];
+		let results: number[] = [];
 
 		lab.querySelectorAll<HTMLElement>('[hidden]').forEach((part) => (part.hidden = false));
-
-		const clearRuns = () => {
-			runs.replaceChildren();
-			runsRead.textContent = '';
-		};
+		lab.classList.add('live');
 
 		const draw = () => {
-			const share = Number(score.value) / 100;
-			const n = Number(tasks.value) * (trials.checked ? 4 : 1);
+			const n = tasks * (trials.checked ? 4 : 1);
 			interval = wilson(share, n);
 			const [lo, hi] = interval;
 			band.setAttribute('x', String(X(lo)));
 			band.setAttribute('width', String(X(hi) - X(lo)));
 			band.classList.toggle('narrow', trials.checked);
 			point.setAttribute('cx', String(X(share)));
-			lab.querySelector('[data-out="score"]')!.textContent = `${pct.format(share * 100)}%`;
-			lab.querySelector('[data-out="tasks"]')!.textContent = tasks.value;
-			const warning = trials.checked ? ` · ${text.narrow}` : '';
-			read.textContent = `${pct.format(share * 100)}% · ${text.interval} ${pct.format(lo * 100)}–${pct.format(hi * 100)}% · ${text.width} ${pct.format((hi - lo) * 100)} pp${warning}`;
+			read.textContent = fill(trials.checked ? text.readTrials : text.read, {
+				score: pct.format(share * 100),
+				n,
+				lo: pct.format(lo * 100),
+				hi: pct.format(hi * 100),
+			});
 		};
 
-		let results: number[] = [];
-
 		const scoreRuns = () => {
+			if (!results.length) {
+				runsRead.textContent = '';
+				return;
+			}
 			const [lo, hi] = interval;
 			const outside = (value: number) => value < lo || value > hi;
+			const out = results.filter(outside).length;
 			runs.querySelectorAll('path').forEach((tick, index) => tick.classList.toggle('out', outside(results[index])));
-			runsRead.textContent = text.runs
-				.replace('{n}', tasks.value)
-				.replace('{lo}', pct.format(Math.min(...results) * 100))
-				.replace('{hi}', pct.format(Math.max(...results) * 100))
-				.replace('{out}', String(results.filter(outside).length));
+			runsRead.textContent = `${fill(text.runs, {
+				lo: pct.format(Math.min(...results) * 100),
+				hi: pct.format(Math.max(...results) * 100),
+				in: 20 - out,
+				out,
+			})} ${trials.checked ? text.verdictTrials : text.verdictTasks}`;
 		};
 
 		const rerun = () => {
-			clearRuns();
-			const share = Number(score.value) / 100;
-			const n = Number(tasks.value);
+			runs.replaceChildren();
 			results = Array.from({ length: 20 }, () => {
 				let passed = 0;
-				for (let task = 0; task < n; task++) if (Math.random() < share) passed++;
-				return passed / n;
+				for (let task = 0; task < tasks; task++) if (Math.random() < share) passed++;
+				return passed / tasks;
 			});
 			results.forEach((value, index) => {
 				const tick = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -138,29 +140,20 @@ function labs() {
 			scoreRuns();
 		};
 
-		const select = (button?: HTMLButtonElement) => {
-			presets.forEach((preset) => preset.setAttribute('aria-pressed', String(preset === button)));
-		};
-
 		presets.forEach((button) =>
 			button.addEventListener('click', () => {
-				score.value = button.dataset.score!;
-				tasks.value = button.dataset.tasks!;
-				select(button);
-				clearRuns();
+				share = Number(button.dataset.score) / 100;
+				tasks = Number(button.dataset.tasks);
+				presets.forEach((preset) => preset.setAttribute('aria-pressed', String(preset === button)));
+				runs.replaceChildren();
+				results = [];
 				draw();
-			}),
-		);
-		[score, tasks].forEach((input) =>
-			input.addEventListener('input', () => {
-				select();
-				clearRuns();
-				draw();
+				scoreRuns();
 			}),
 		);
 		trials.addEventListener('change', () => {
 			draw();
-			if (runs.childElementCount) scoreRuns();
+			scoreRuns();
 		});
 		lab.querySelector('.ci-rerun')!.addEventListener('click', rerun);
 		draw();
