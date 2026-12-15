@@ -1,0 +1,41 @@
+---
+import { localeFromPath } from '../i18n';
+import { tidy } from '../lib/typography';
+
+interface Stage {
+	label: string;
+	errors: number[];
+	model?: boolean;
+}
+
+interface Props {
+	stages: Stage[];
+	total: string;
+}
+
+const { stages, total } = Astro.props;
+const locale = localeFromPath(Astro.url.pathname);
+---
+
+<div class="pipeline" data-play>
+	<ol>
+		{
+			stages.map((stage, index) => (
+				<li class:list={{ model: stage.model }} style={`--i: ${index}`}>
+					<span class="cursor" aria-hidden="true">
+						▸
+					</span>
+					<span class="stage">{tidy(stage.label, locale)}</span>
+					<span class="errors">
+						{stage.errors.length ? (
+							stage.errors.map((error, slot) => <b style={`--j: ${slot}`}>{error}</b>)
+						) : (
+							<i>0</i>
+						)}
+					</span>
+				</li>
+			))
+		}
+	</ol>
+	<p class="total" style={`--i: ${stages.length}`}>{tidy(total, locale)}</p>
+</div>

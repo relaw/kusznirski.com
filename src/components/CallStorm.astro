@@ -1,0 +1,43 @@
+---
+import { localeFromPath } from '../i18n';
+import { tidy } from '../lib/typography';
+
+interface Row {
+	label: string;
+	value: number;
+	mark?: boolean;
+}
+
+interface Props {
+	rows: Row[];
+	call: string;
+	callCount: number;
+}
+
+const { rows, call, callCount } = Astro.props;
+const locale = localeFromPath(Astro.url.pathname);
+const max = Math.max(...rows.map((row) => row.value));
+const number = new Intl.NumberFormat(locale);
+---
+
+<div class="storm" data-play data-storm data-call={call} data-call-count={callCount} data-locale={locale}>
+	<pre class="storm-log" aria-hidden="true" hidden></pre>
+	<div class="bars" role="table">
+		{
+			rows.map((row, index) => (
+				<div role="row" style="display: contents">
+					<span role="rowheader">{tidy(row.label, locale)}</span>
+					<span class="track" aria-hidden="true">
+						<span
+							class:list={['fill', { mark: row.mark }]}
+							style={`width: ${((row.value / max) * 100).toFixed(2)}%; --i: ${index}; --share: ${(row.value / max).toFixed(4)}`}
+						/>
+					</span>
+					<span class="value" role="cell" data-to={row.value}>
+						{number.format(row.value)}
+					</span>
+				</div>
+			))
+		}
+	</div>
+</div>

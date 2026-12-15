@@ -1,8 +1,11 @@
 ---
 import { render } from 'astro:content';
 import Bars from '../../../components/Bars.astro';
+import CallStorm from '../../../components/CallStorm.astro';
 import Callout from '../../../components/Callout.astro';
 import Figure from '../../../components/Figure.astro';
+import Pipeline from '../../../components/Pipeline.astro';
+import Uncertainty from '../../../components/Uncertainty.astro';
 import { AUTHOR, AUTHOR_SHORT, LANGUAGE_NAMES, SITE, defaultLocale, href, ui } from '../../../i18n';
 import { tidy } from '../../../lib/typography';
 import Page from '../../../layouts/Page.astro';
@@ -122,7 +125,7 @@ const alternates = Object.fromEntries(
 		}
 
 		<div class="prose">
-			<Content components={{ Figure, Bars, Callout }} />
+			<Content components={{ Figure, Bars, Callout, Pipeline, Uncertainty, CallStorm }} />
 		</div>
 
 		<footer class="cite">
@@ -139,4 +142,5 @@ const alternates = Object.fromEntries(
 
 <script>
 	import '../../../scripts/paper';
+	import '../../../scripts/figures';
 </script>

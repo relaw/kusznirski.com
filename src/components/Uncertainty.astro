@@ -1,0 +1,105 @@
+---
+import { type Locale, localeFromPath } from '../i18n';
+import { wilson } from '../lib/wilson';
+
+interface Preset {
+	label: string;
+	score: number;
+	tasks: number;
+}
+
+interface Props {
+	presets: Preset[];
+}
+
+const TEXT: Record<Locale, Record<string, string>> = {
+	en: {
+		score: 'Score',
+		tasks: 'Tasks',
+		trials: 'Count trials instead of tasks, four per task',
+		rerun: 'Draw 20 new task sets',
+		interval: 'interval',
+		width: 'width',
+		narrow: 'too narrow',
+		runs: '20 new sets of {n} tasks of the same difficulty scored from {lo} to {hi}%. Outside the interval {out} of 20.',
+		model: 'In the simulation the model passes a task in all four trials or in none.',
+	},
+	pl: {
+		score: 'Wynik',
+		tasks: 'Liczba zadań',
+		trials: 'Licz po próbach zamiast po zadaniach, cztery na zadanie',
+		rerun: 'Wylosuj 20 nowych zestawów zadań',
+		interval: 'przedział',
+		width: 'szerokość',
+		narrow: 'za wąski',
+		runs: '20 nowych zestawów po {n} zadań tej samej trudności dało wyniki od {lo} do {hi}%. Poza przedziałem {out} z 20.',
+		model: 'W symulacji model zalicza zadanie we wszystkich czterech próbach albo w żadnej.',
+	},
+	uk: {
+		score: 'Результат',
+		tasks: 'Кількість завдань',
+		trials: 'Рахувати за спробами замість завдань, по чотири на завдання',
+		rerun: 'Витягти 20 нових наборів завдань',
+		interval: 'інтервал',
+		width: 'ширина',
+		narrow: 'завузький',
+		runs: '20 нових наборів по {n} завдань тієї ж складності дали від {lo} до {hi}%. Поза інтервалом {out} з 20.',
+		model: 'У симуляції модель проходить завдання в усіх чотирьох спробах або в жодній.',
+	},
+};
+
+const { presets } = Astro.props;
+const locale = localeFromPath(Astro.url.pathname);
+const t = TEXT[locale];
+const first = presets[0];
+const [lo, hi] = wilson(first.score / 100, first.tasks);
+const pct = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const X = (value: number) => 16 + value * 368;
+---
+
+<div class="ci-lab" data-ci data-text={JSON.stringify(t)} data-locale={locale}>
+	<div class="ci-presets" hidden>
+		{
+			presets.map((preset, index) => (
+				<button type="button" data-score={preset.score} data-tasks={preset.tasks} aria-pressed={index === 0 ? 'true' : 'false'}>
+					{preset.label}
+				</button>
+			))
+		}
+	</div>
+	<svg viewBox="0 0 400 92" aria-hidden="true">
+		<g class="ci-axis">
+			{
+				[0, 25, 50, 75, 100].map((tick) => (
+					<>
+						<path d={`M${X(tick / 100)} 20V64`} />
+						<text x={X(tick / 100)} y="86" text-anchor="middle">{`${tick}%`}</text>
+					</>
+				))
+			}
+		</g>
+		<rect class="ci-band" x={X(lo)} y="22" width={X(hi) - X(lo)} height="16" rx="3" />
+		<circle class="ci-point" cx={X(first.score / 100)} cy="30" r="5" />
+		<g class="ci-runs"></g>
+	</svg>
+	<p class="ci-read" aria-live="polite">
+		{`${pct.format(first.score)}% · ${t.interval} ${pct.format(lo * 100)}–${pct.format(hi * 100)}% · ${t.width} ${pct.format((hi - lo) * 100)} pp`}
+	</p>
+	<div class="ci-controls" hidden>
+		<label>
+			<span>{t.score} <output data-out="score">{pct.format(first.score)}%</output></span>
+			<input type="range" name="score" min="0" max="100" step="0.5" value={first.score} />
+		</label>
+		<label>
+			<span>{t.tasks} <output data-out="tasks">{first.tasks}</output></span>
+			<input type="range" name="tasks" min="10" max="500" step="1" value={first.tasks} />
+		</label>
+		<label class="ci-check">
+			<input type="checkbox" name="trials" />
+			<span>{t.trials}</span>
+		</label>
+		<button type="button" class="ci-rerun">{t.rerun}</button>
+		<p class="ci-runs-read" aria-live="polite"></p>
+		<p class="ci-model">{t.model}</p>
+	</div>
+</div>

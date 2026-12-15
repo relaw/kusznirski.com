@@ -28,22 +28,21 @@ Każde z tych ogniw ma ustawienia domyślne i każde potrafi się zepsuć bez je
 
 To nie jest kłopot jednego zespołu. Zhu i współautorzy pokazali, że τ-bench liczył pustą odpowiedź jako sukces, a wady zadań i oceniania potrafią zmienić wynik nawet o 100% względnie[^abc]. Liu pokazał, że w tabeli HAL dla τ-bench airline około połowy rozmów agenta ogólnego przeznaczenia nikt nie ocenił i weszły do tabeli jako porażki. W HAL i τ²-bench znalazł też podwójnie liczony koszt[^silent]. Zespół SWE-bench Verified odrzucił 68,3% z 1699 sprawdzonych zadań, między innymi za testy, które odrzucały poprawne rozwiązania[^swev]. Kapoor i współautorzy zwracają uwagę na brak prostych punktów odniesienia i słabą powtarzalność wyników agentów[^kapoor][^hal].
 
-<Figure caption="Gdzie siedziało 12 błędów. Numery odpowiadają rozdziałowi o błędach. Poza siedmioma ogniwami rozmowy są jeszcze zbiór zadań i nasz audyt. Wiersz „model” jest pusty.">
-
-```text
-ogniwo potoku              błędy
--------------------------  -----------
-zbiór zadań                1
-szablon czatu i serwer     5  6  7
-model                      –
-parser wywołań             9
-klient HTTP                8
-uruchamianie τ²-bench      3  4
-symulowany klient          12
-kod liczący wynik          2  11
-nasz własny audyt          10
-```
-
+<Figure caption="Gdzie siedziało 12 błędów. Rozmowa przechodzi przez ogniwa od góry do dołu, numery odpowiadają rozdziałowi o błędach. Poza siedmioma ogniwami rozmowy są jeszcze zbiór zadań i nasz audyt. W wierszu „model” nie ma żadnego.">
+<Pipeline
+	total="12 błędów w 8 miejscach, 0 w modelu"
+	stages={[
+		{ label: 'zbiór zadań', errors: [1] },
+		{ label: 'szablon czatu i serwer', errors: [5, 6, 7] },
+		{ label: 'model', errors: [], model: true },
+		{ label: 'parser wywołań', errors: [9] },
+		{ label: 'klient HTTP', errors: [8] },
+		{ label: 'uruchamianie τ²-bench', errors: [3, 4] },
+		{ label: 'symulowany klient', errors: [12] },
+		{ label: 'kod liczący wynik', errors: [2, 11] },
+		{ label: 'nasz własny audyt', errors: [10] },
+	]}
+/>
 </Figure>
 
 ## Trzy benchmarki w pigułce
@@ -105,6 +104,16 @@ Starszą wersję BFCL V3 (commit `56d7a7c`, 11 kategorii, 3491 zadań) zostawiam
 ## Jak liczymy niepewność
 
 Przy pass^1 podajemy 95-procentowy przedział Wilsona[^wilson] liczony po zadaniach, a nie po próbach. Cztery próby jednego zadania nie są niezależne. Model zwykle oblewa trudne zadanie we wszystkich czterech próbach, więc liczenie po próbach dałoby za wąski przedział[^miller].
+
+<Figure caption="Przedział Wilsona dla pass^1. Przyciski ustawiają wyniki z tego artykułu. Przy liczeniu po próbach przedział się zwęża, ale nowe zestawy zadań coraz częściej z niego wypadają.">
+<Uncertainty
+	presets={[
+		{ label: 'airline, Bielik v3.1', score: 26.0, tasks: 50 },
+		{ label: 'airline, v3.1 w FP8', score: 27.5, tasks: 50 },
+		{ label: 'retail, LFM3-1.7B', score: 73.2, tasks: 114 },
+	]}
+/>
+</Figure>
 
 Modele porównujemy parami, na tych samych zadaniach, co mocno zmniejsza wariancję wobec odejmowania dwóch średnich. Stosujemy dwa testy. Pierwszy to różnica średnich wyników zadań z przedziałem i wartością p, zapisywana jako +62,0 pp [+51,0; +72,0]. Drugi to test znaków[^sign], który liczy tylko zadania wygrane i przegrane przez model A, nic nie zakładając o rozkładzie. Wynik nazywamy mocnym, gdy oba dają p &lt; 0,05, a gdy się rozjeżdżają, piszemy o tym. W BFCL dwa przebiegi tego samego modelu porównujemy testem McNemara[^mcnemar].
 
@@ -263,7 +272,7 @@ W telecom silny klient, gpt-5.2, sam z siebie robi część napraw na telefonie.
 Błąd modelu liczymy jako porażkę, przedziały Wilsona po zadaniach.
 
 <Figure wide caption="τ²-bench, pass^1 z 95-procentowym przedziałem Wilsona. Przerywana kreska to agent, który nic nie robi. W telecom go nie liczyliśmy, a w banking stoi na zerze.">
-<svg viewBox="0 0 640 262" role="img" aria-label="Wynik pass^1 w czterech domenach τ²-bench z 95-procentowymi przedziałami ufności. LFM3-1.7B prowadzi w każdej domenie, oba Bieliki są w airline poniżej agenta, który nic nie robi.">
+<svg class="dotplot" data-play viewBox="0 0 640 262" role="img" aria-label="Wynik pass^1 w czterech domenach τ²-bench z 95-procentowymi przedziałami ufności. LFM3-1.7B prowadzi w każdej domenie, oba Bieliki są w airline poniżej agenta, który nic nie robi.">
 <g font-size="12.5" fill="currentColor">
 <circle cx="114" cy="14" r="4.5"/><text x="124" y="18">LFM3-1.7B</text>
 <circle cx="226" cy="14" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="236" y="18">Bielik v3.1</text>
@@ -282,36 +291,36 @@ Błąd modelu liczymy jako porażkę, przedziały Wilsona po zadaniach.
 <path d="M620.0 40V232" stroke="currentColor" stroke-opacity="0.12"/>
 <text x="620.0" y="252" text-anchor="middle" fill-opacity="0.7">100%</text>
 <text x="0" y="70" font-weight="600">retail</text>
-<path d="M137.0 47V85" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
-<path d="M438.9 54H520.5" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<circle cx="483.3" cy="54" r="4.5"/>
-<path d="M158.4 66H225.3" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<circle cx="186.0" cy="66" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
-<path d="M245.2 78H333.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<rect x="282.5" y="74" width="8" height="8"/>
+<path class="ctl" style="--i: 0" d="M137.0 47V85" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
+<path class="ci" style="--i: 0" d="M438.9 54H520.5" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 0" cx="483.3" cy="54" r="4.5"/>
+<path class="ci" style="--i: 0" d="M158.4 66H225.3" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 0" cx="186.0" cy="66" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path class="ci" style="--i: 0" d="M245.2 78H333.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect class="pt" style="--i: 0" x="282.5" y="74" width="8" height="8"/>
 <text x="0" y="120" font-weight="600">airline</text>
-<path d="M344.6 97V135" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
-<path d="M418.0 104H538.9" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<circle cx="487.4" cy="104" r="4.5"/>
-<path d="M191.1 116H312.0" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<circle cx="242.6" cy="116" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
-<path d="M138.6 128H231.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<rect x="167.2" y="124" width="8" height="8"/>
+<path class="ctl" style="--i: 1" d="M344.6 97V135" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
+<path class="ci" style="--i: 1" d="M418.0 104H538.9" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 1" cx="487.4" cy="104" r="4.5"/>
+<path class="ci" style="--i: 1" d="M191.1 116H312.0" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 1" cx="242.6" cy="116" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path class="ci" style="--i: 1" d="M138.6 128H231.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect class="pt" style="--i: 1" x="167.2" y="124" width="8" height="8"/>
 <text x="0" y="170" font-weight="600">telecom</text>
-<path d="M601.1 154H620.0" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<circle cx="619.0" cy="154" r="4.5"/>
-<path d="M181.4 166H256.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<circle cx="214.0" cy="166" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
-<path d="M130.9 178H181.9" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<rect x="145.3" y="174" width="8" height="8"/>
+<path class="ci" style="--i: 2" d="M601.1 154H620.0" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 2" cx="619.0" cy="154" r="4.5"/>
+<path class="ci" style="--i: 2" d="M181.4 166H256.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 2" cx="214.0" cy="166" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path class="ci" style="--i: 2" d="M130.9 178H181.9" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect class="pt" style="--i: 2" x="145.3" y="174" width="8" height="8"/>
 <text x="0" y="220" font-weight="600">banking</text>
-<path d="M110.0 197V235" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
-<path d="M147.7 204H215.6" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<circle cx="174.3" cy="204" r="4.5"/>
-<path d="M112.5 216H144.7" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<circle cx="119.2" cy="216" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
-<path d="M116.1 228H156.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
-<rect x="123.3" y="224" width="8" height="8"/>
+<path class="ctl" style="--i: 3" d="M110.0 197V235" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
+<path class="ci" style="--i: 3" d="M147.7 204H215.6" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 3" cx="174.3" cy="204" r="4.5"/>
+<path class="ci" style="--i: 3" d="M112.5 216H144.7" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 3" cx="119.2" cy="216" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path class="ci" style="--i: 3" d="M116.1 228H156.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect class="pt" style="--i: 3" x="123.3" y="224" width="8" height="8"/>
 </g></svg>
 </Figure>
 
@@ -358,27 +367,14 @@ Wszystkie różnice są istotne, p &lt; 0,001 w obu testach, a w retail w teści
 Oba Bieliki szły na kartach A100 tego samego typu, choć na różnych instancjach, z tymi samymi argumentami serwera, datami, seedami i klientem. Różnił się limit czasu odpowiedzi, 600 sekund w głównym przebiegu v3.2 i 4 godziny w v3.1, a agent007 dopuszcza porównanie we wszystkich domenach.
 
 <Figure caption="pass^1 od Bielika v3.1 do v3.2. Ciągła linia to różnica istotna w obu testach, przerywana nieistotna.">
-<svg viewBox="0 0 640 300" role="img" aria-label="Wykres nachylenia pass^1 od Bielika v3.1 do v3.2. Retail rośnie z 14,9 do 34,6%, airline spada z 26,0 do 12,0%, telecom z 20,4 do 7,7%, banking zmienia się nieistotnie z 1,8 do 3,4%.">
+<svg class="slope" data-play viewBox="0 0 640 300" role="img" aria-label="Wykres nachylenia pass^1 od Bielika v3.1 do v3.2. Retail rośnie z 14,9 do 34,6%, airline spada z 26,0 do 12,0%, telecom z 20,4 do 7,7%, banking zmienia się nieistotnie z 1,8 do 3,4%.">
 <g fill="currentColor" font-size="12.5">
 <text x="230" y="22" text-anchor="middle" font-weight="600">Bielik v3.1</text>
 <text x="410" y="22" text-anchor="middle" font-weight="600">Bielik v3.2</text>
 <path d="M230 34V280M410 34V280" stroke="currentColor" stroke-opacity="0.15"/>
-<path d="M230 186.6L410 68.4" stroke="currentColor" stroke-width="2" fill="none"/>
-<circle cx="230" cy="186.6" r="3"/><circle cx="410" cy="68.4" r="3"/>
-<text x="218" y="190.6" text-anchor="end">retail  14,9%</text>
-<text x="422" y="72.4">34,6%  retail</text>
-<path d="M230 120.0L410 204.0" stroke="currentColor" stroke-width="2" fill="none"/>
-<circle cx="230" cy="120.0" r="3"/><circle cx="410" cy="204.0" r="3"/>
-<text x="218" y="124.0" text-anchor="end">airline  26,0%</text>
-<text x="422" y="208.0">12,0%  airline</text>
-<path d="M230 153.6L410 229.8" stroke="currentColor" stroke-width="2" fill="none"/>
-<circle cx="230" cy="153.6" r="3"/><circle cx="410" cy="229.8" r="3"/>
-<text x="218" y="157.6" text-anchor="end">telecom  20,4%</text>
-<text x="422" y="233.8">7,7%  telecom</text>
-<path d="M230 265.2L410 255.6" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" fill="none"/>
-<circle cx="230" cy="265.2" r="3"/><circle cx="410" cy="255.6" r="3"/>
-<text x="218" y="269.2" text-anchor="end">banking  1,8%</text>
-<text x="422" y="259.6">3,4%  banking</text>
+<g class="from"><circle cx="230" cy="186.6" r="3"/><text x="218" y="190.6" text-anchor="end">retail  14,9%</text><circle cx="230" cy="120.0" r="3"/><text x="218" y="124.0" text-anchor="end">airline  26,0%</text><circle cx="230" cy="153.6" r="3"/><text x="218" y="157.6" text-anchor="end">telecom  20,4%</text><circle cx="230" cy="265.2" r="3"/><text x="218" y="269.2" text-anchor="end">banking  1,8%</text></g>
+<g class="lines"><path d="M230 186.6L410 68.4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M230 120.0L410 204.0" stroke="currentColor" stroke-width="2" fill="none"/><path d="M230 153.6L410 229.8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M230 265.2L410 255.6" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" fill="none"/></g>
+<g class="to"><circle cx="410" cy="68.4" r="3"/><text x="422" y="72.4">34,6%  retail</text><circle cx="410" cy="204.0" r="3"/><text x="422" y="208.0">12,0%  airline</text><circle cx="410" cy="229.8" r="3"/><text x="422" y="233.8">7,7%  telecom</text><circle cx="410" cy="255.6" r="3"/><text x="422" y="259.6">3,4%  banking</text></g>
 </g></svg>
 </Figure>
 
@@ -451,6 +447,20 @@ Model nie rozumie, że w podwójnej kontroli nie wszystkie narzędzia z opisu do
 ### Setki wywołań w jednej turze
 
 W czterech turach retail Bielik v3.2 wysłał 501, 642, 722 i 762 wywołania, na przykład 761 razy `get_item_details` z kolejnymi numerami produktów. Zgaduje identyfikatory, zamiast sprawdzić je w zamówieniu. Takie odpowiedzi mają do 25 936 tokenów i zapychają kontekst, a z 2283 błędów „Item not found” w retail 2181 pochodzi z tych czterech tur.
+
+<Figure caption="Najwięcej wywołań narzędzi w jednej turze agenta. Liczniki biegną w tym samym tempie, jedno wywołanie na tę samą chwilę. Bielik v3.1 kończy na 15, v3.2 w czterech turach retail dochodzi do 501, 642, 722 i 762.">
+<CallStorm
+	call="get_item_details(item_id=…)"
+	callCount={761}
+	rows={[
+		{ label: 'v3.1, rekord', value: 15 },
+		{ label: 'v3.2, retail', value: 501, mark: true },
+		{ label: 'v3.2, retail', value: 642, mark: true },
+		{ label: 'v3.2, retail', value: 722, mark: true },
+		{ label: 'v3.2, retail', value: 762, mark: true },
+	]}
+/>
+</Figure>
 
 ### Powtarza to samo
 

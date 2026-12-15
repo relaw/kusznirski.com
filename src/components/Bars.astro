@@ -22,13 +22,13 @@ const number = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, ma
 const width = (value: number) => `${Math.max(0, Math.min(100, (value / max) * 100)).toFixed(2)}%`;
 ---
 
-<div class="bars" role="table">
+<div class="bars" role="table" data-play>
 	{
-		rows.map((row) => (
+		rows.map((row, index) => (
 			<div role="row" style="display: contents">
 				<span role="rowheader">{tidy(row.label, locale)}</span>
 				<span class="track" aria-hidden="true">
-					<span class:list={['fill', { mark: row.mark }]} style={`width: ${width(row.value)}`} />
+					<span class:list={['fill', { mark: row.mark }]} style={`width: ${width(row.value)}; --i: ${index}`} />
 				</span>
 				<span class="value" role="cell">{`${number.format(row.value)}${unit}`}</span>
 			</div>
