@@ -1,0 +1,603 @@
+---
+title: 'Bramki jakości w ocenie agentów'
+description: 'Benchmark agentowy mierzy cały potok, a nie sam model. W nieco ponad dwa tygodnie znaleźliśmy w naszym potoku 12 błędów, które wyglądały jak wynik modelu. Każdy zamieniamy w bramkę jakości w kodzie, a na sprawdzonym potoku LFM3-1.7B pokonał oba Bieliki 11B we wszystkich domenach τ²-bench.'
+pubDate: 2026-11-29
+updatedDate: 2026-12-14
+no: 1
+---
+
+<Callout label="w skrócie">
+
+- Wynik benchmarku agentowego to wynik całego potoku, od serwera i szablonu czatu po parser wywołań, klienta HTTP, symulowanego klienta i kod, który liczy punkty. Błąd w dowolnym ogniwie trafia do tabeli jako wynik modelu.
+- W nieco ponad dwa tygodnie znaleźliśmy 12 takich błędów. Żaden nie był błędem modelu.
+- Każdy błąd zamieniamy w **bramkę jakości**, czyli sprawdzenie w kodzie, które zatrzymuje przebieg albo oznacza wynik, zanim ktoś go użyje.
+- Na sprawdzonym potoku LFM3-1.7B wygrywa w τ²-bench z oboma Bielikami 11B w każdej z czterech domen, o 9 do 92 punktów procentowych.
+- Bielik v3.2 nie jest po prostu lepszy od v3.1. W retail wygrywa, w airline i telecom istotnie przegrywa.
+
+</Callout>
+
+## Wynik modelu, który nie jest wynikiem modelu
+
+W benchmarku z pytaniami zamkniętymi model czyta pytanie, odpowiada, a kod porównuje odpowiedź z kluczem. Ogniw jest mało i każde łatwo sprawdzić.
+
+W benchmarku agentowym jedna rozmowa przechodzi przez siedem ogniw. Serwer modelu, u nas vLLM[^vllm], składa prompt z szablonu czatu, listy narzędzi i historii. Model generuje odpowiedź. Parser wyciąga z niej wywołania narzędzi. Parser wybiera flaga przy starcie serwera[^vllmtools], a dla Bielika wskazuje go karta modelu[^card32]. Klient HTTP czeka na odpowiedź w swoim limicie czasu. Środowisko wykonuje narzędzia i zmienia stan bazy. Symulowany klient, czyli inny model językowy, odpisuje agentowi. Na końcu kod autorów benchmarku porównuje bazę z oczekiwanym stanem.
+
+Każde z tych ogniw ma ustawienia domyślne i każde potrafi się zepsuć bez jednego komunikatu o błędzie.
+
+> Błąd w potoku pomiarowym nie pojawia się w tabeli jako błąd. Pojawia się jako wynik modelu.
+
+To nie jest kłopot jednego zespołu. Zhu i współautorzy pokazali, że τ-bench liczył pustą odpowiedź jako sukces, a wady zadań i oceniania potrafią zmienić wynik nawet o 100% względnie[^abc]. Liu pokazał, że w tabeli HAL dla τ-bench airline około połowy rozmów agenta ogólnego przeznaczenia nikt nie ocenił i weszły do tabeli jako porażki. W HAL i τ²-bench znalazł też podwójnie liczony koszt[^silent]. Zespół SWE-bench Verified odrzucił 68,3% z 1699 sprawdzonych zadań, między innymi za testy, które odrzucały poprawne rozwiązania[^swev]. Kapoor i współautorzy zwracają uwagę na brak prostych punktów odniesienia i słabą powtarzalność wyników agentów[^kapoor][^hal].
+
+<Figure caption="Gdzie siedziało 12 błędów. Numery odpowiadają rozdziałowi o błędach. Poza siedmioma ogniwami rozmowy są jeszcze zbiór zadań i nasz audyt. Wiersz „model” jest pusty.">
+
+```text
+ogniwo potoku              błędy
+-------------------------  -----------
+zbiór zadań                1
+szablon czatu i serwer     5  6  7
+model                      –
+parser wywołań             9
+klient HTTP                8
+uruchamianie τ²-bench      3  4
+symulowany klient          12
+kod liczący wynik          2  11
+nasz własny audyt          10
+```
+
+</Figure>
+
+## Trzy benchmarki w pigułce
+
+**τ-bench** stawia agenta przed symulowanym klientem w obsłudze klienta[^tau1]. Agent ma zasady firmy i narzędzia do wyszukania zamówienia, zmiany lotu albo zwrotu pieniędzy. Klienta gra inny model, który zna swój cel, ale nie zna zasad. Zadanie jest zaliczone, gdy baza po rozmowie zgadza się z oczekiwaną, a agent przekazał klientowi wymagane informacje.
+
+Autorzy wprowadzili miarę **pass^k**, czyli odsetek zadań zaliczonych we wszystkich k próbach. pass^1 to zwykła skuteczność, a pass^4 mówi, jak często agent rozwiązuje to samo zadanie za każdym razem.
+
+**τ²-bench** dokłada domenę telecom z podwójną kontrolą[^tau2]. Klient ma własny telefon i własne narzędzia do sprawdzania sieci, karty SIM i ustawień. Agent nie może ich użyć. Musi poprowadzić klienta tak, żeby ten sam zrobił właściwe kroki. W marcu 2026 roku autorzy wydali kod jako „τ³-bench 1.0.0” z nową domeną banking_knowledge, 97 zadań na bazie 698 dokumentów[^tauk]. Liczyliśmy wersję 1.0.1 (commit `fc0055d`), w której według notatek do wydania tabela wyników liczy rozmowy zakończone błędem infrastruktury jako porażki[^repo]. Według autorów wyników wersji 2.0.0 z października 2026 roku nie należy porównywać z 1.x.
+
+| Domena | Zadania | Co robi agent |
+|---|---:|---|
+| retail | 114 | zwroty, wymiany i zmiany zamówień w sklepie |
+| airline | 50 | rezerwacje, zmiany i odwołania lotów |
+| telecom | 114 | prowadzi klienta przez naprawę telefonu |
+| banking | 97 | odpowiada i działa na podstawie dokumentów banku |
+
+**BFCL**, czyli Berkeley Function Calling Leaderboard, sprawdza wywołania funkcji[^bfcl], a wyrósł z projektu Gorilla[^gorilla]. Kod porównuje drzewo składniowe wywołania z oczekiwanym, czyli nazwę funkcji, argumenty i ich typy. Kategorie *irrelevance* sprawdzają, czy model umie nie wywołać niczego, gdy nic nie pasuje. Wersja V3 dodała rozmowy wieloturowe z działającym systemem, a V4 pamięć i wyszukiwanie w sieci. Model może wywoływać funkcje natywnie przez serwer (tryb FC) albo pisać je tekstem w zadanym formacie (tryb prompt).
+
+## Modele i warunki pomiaru
+
+| Model | Parametry | Sprzęt | Precyzja | Serwer |
+|---|---:|---|---|---|
+| Bielik 11B v3.2 Instruct | 11 mld | A100 SXM4 80 GB | BF16 | vLLM 0.32.0 |
+| Bielik 11B v3.1 Instruct | 11 mld | A100 SXM4 80 GB | BF16, w kontroli FP8 | vLLM 0.32.0 |
+| LFM3-1.7B | 1,73 mld | RTX 3090 | BF16 | vLLM 0.34.0 |
+
+**Bielik 11B v3.1 i v3.2** powstały z v3 przez dalsze uczenie na 500 mld tokenów, dostrajanie na 26 mln przykładów i uczenie ze wzmocnieniem w 14 środowiskach[^card32]. Raport v3 opisuje nagrodę za użycie narzędzi, która sprawdza wywołania i ich argumenty[^bielik3], a raport v2 architekturę 11B powiększoną przez dokładanie warstw[^bielik2]. Karty każą wywoływać narzędzia w formacie `<tool_call>{...}</tool_call>` i czytać je parserem z repozytorium bielik-tools[^card31][^card32].
+
+Przy premierze v3.1 prasa pisała, że nowa wersja jest w τ²-bench „od 16 do 45%” lepsza od v3.0, bez wyników i warunków[^prasa31]. Raport v3.2 rozwiewa wątpliwość, bo chodzi o punkty procentowe. Airline to 36,0% wobec 20,0%, a 20 zadań telecom 55,0% wobec 10,0%[^bielik32]. Ten sam raport podaje też wyniki BFCL i τ²-bench, ale innym protokołem niż nasz, z jedną próbą na zadanie i klientem Gemma-4-31B.
+
+**LFM3-1.7B** to hybryda Liquid AI z 24 warstwami, z czego 13 konwolucyjnych, 5 z uwagą w oknie i 6 z pełną uwagą, z kontekstem 256 tys. tokenów[^lfm3card]. Poprzednią generację opisuje raport LFM2[^lfm2]. Liquid AI podaje dla niego „τ³-bench (4 domeny), średnia” 68,01 przy temperaturze 0,6, bez domen, modelu klienta i liczby prób[^lfm3blog][^lfm3card]. Nasza średnia to 64,9% przy temperaturze 0. Wartości są bliskie, ale warunków Liquid nie znamy, więc nie traktujemy tego jako potwierdzenia.
+
+Uruchamiamy kod autorów każdego benchmarku, a nie własne implementacje. Robi to nasza nakładka agent007, która pobiera kod w przypiętej wersji, stawia serwer, uruchamia przebieg, czyta surowe rozmowy i liczy wynik dwa razy, własną metodą i metodą autorów. Ma też własne wersje benchmarków na Inspect AI[^inspect], ale tutaj ich nie używamy.
+
+| Ustawienie τ²-bench | Wartość |
+|---|---|
+| kod | `tau2-bench` 1.0.1, commit `fc0055d` |
+| próby | 4 na zadanie, seed 300 |
+| symulowany klient | `gpt-5.2-2025-12-11`, `reasoning_effort` low, jak w tabeli autorów |
+| temperatura agenta | 0 dla wszystkich modeli, choć karta Bielika zaleca 0,3 |
+| pozostałe losowanie | z pliku modelu, bo tak uzupełniał je serwer |
+| limity rozmowy | 200 kroków, przerwanie po 10 błędach narzędzi |
+| ponawianie rozmów | wyłączone, `--max-retries 0` (błąd 3) |
+| data w prompcie | ustalona dla domeny, a jeśli zasady ją podają, ta z zasad |
+
+| Ustawienie BFCL V4 | Wartość |
+|---|---|
+| kod | gorilla, rewizja `6ea5797` |
+| tryb | FC, serwer sam odczytuje wywołania |
+| zakres | 20 kategorii, 4906 zadań, bez wyszukiwania w sieci |
+| limit odpowiedzi | 4096 tokenów, jak u autorów dla modeli otwartych[^bfclcode], ustawiony na serwerze, bo klient zgodny z OpenAI go nie wysyła |
+| przepełnienie kontekstu | porażka, jak u autorów |
+| losowanie | temperatura 0,001, którą serwer podnosi do 0,01, te same neutralne ustawienia dla wszystkich |
+| tryb modelu | zwykły dla każdego, więc LFM3 myśli przed odpowiedzią, a Bielik nie |
+
+Starszą wersję BFCL V3 (commit `56d7a7c`, 11 kategorii, 3491 zadań) zostawiamy tylko do porównania kwantyzacji i trybu prompt. Bez wyszukiwania w sieci, które wymaga płatnej wyszukiwarki, BFCL V4 nie ma wyniku łącznego, więc go nie podajemy.
+
+## Jak liczymy niepewność
+
+Przy pass^1 podajemy 95-procentowy przedział Wilsona[^wilson] liczony po zadaniach, a nie po próbach. Cztery próby jednego zadania nie są niezależne. Model zwykle oblewa trudne zadanie we wszystkich czterech próbach, więc liczenie po próbach dałoby za wąski przedział[^miller].
+
+Modele porównujemy parami, na tych samych zadaniach, co mocno zmniejsza wariancję wobec odejmowania dwóch średnich. Stosujemy dwa testy. Pierwszy to różnica średnich wyników zadań z przedziałem i wartością p, zapisywana jako +62,0 pp [+51,0; +72,0]. Drugi to test znaków[^sign], który liczy tylko zadania wygrane i przegrane przez model A, nic nie zakładając o rozkładzie. Wynik nazywamy mocnym, gdy oba dają p &lt; 0,05, a gdy się rozjeżdżają, piszemy o tym. W BFCL dwa przebiegi tego samego modelu porównujemy testem McNemara[^mcnemar].
+
+Obok każdego wyniku τ²-bench stoi **agent kontrolny**, który nic nie robi. Od razu przekazuje rozmowę konsultantowi i niczego nie zmienia w bazie. Zadanie, które zalicza taki agent, nie sprawdza żadnej umiejętności.
+
+## Bramka jakości
+
+Bramka jakości to sprawdzenie zapisane w kodzie potoku. Sprawdza jedną rzecz, która może zepsuć pomiar, na przykład że serwer nie ucina odpowiedzi przed końcem kontekstu. Działa sama przed przebiegiem, w trakcie albo po nim, bez człowieka, który musiałby o niej pamiętać. I ma skutek, bo zatrzymuje przebieg, odmawia porównania albo przypina do wyniku alarm, który trafia do tabeli razem z liczbą.
+
+Bramka nie zastępuje audytu. Sprawia jednak, że błąd raz znaleziony w audycie przy następnym przebiegu wyłapie się sam.
+
+| Ogniwo | Co może się zepsuć | Bramka |
+|---|---|---|
+| wagi modelu | inne pliki albo inna rewizja niż u autorów | skróty wszystkich plików porównane z listą z Hugging Face i zapisane |
+| szablon i tokenizer | serwer składa inny prompt niż karta | prompt serwera porównany token po tokenie z szablonem karty |
+| argumenty szablonu | brak daty albo data z zegara serwera | argumenty wysłane, zapisane i sprawdzone po stronie serwera |
+| limit odpowiedzi | serwer albo skrypt startowy ucina odpowiedź | prośba o odpowiedź do końca kontekstu, odmowa startu przy wcześniejszym końcu |
+| czas klienta HTTP | klient przerywa długą odpowiedź | czas liczony z długości kontekstu, przerwania jako niekompletność, a nie porażka |
+| ponawianie rozmów | porażka znika, bo rozmowę powtórzono | `--max-retries 0` zapisane w wyniku |
+| księgowanie błędów | błąd modelu pominięty jako błąd infrastruktury | rozróżnienie po typie i miejscu wyjątku |
+| wznowienie | wznowienie zmienia skończone rozmowy | skrót skończonych rozmów identyczny przed i po |
+| ciągłość serwera | podmiana modelu albo buildu w trakcie | model i build z każdej odpowiedzi, więcej niż jeden to alarm |
+| ważność zadań | zadania zaliczane przez agenta kontrolnego | osobny wynik na zadaniach, których kontrolny nie zalicza |
+| porównywalność | dwa wyniki z różnych warunków | odmowa porównania przy innych argumentach, kliencie albo liczbie prób |
+| wzorzec wyniku | „wszystko albo nic”, zero wywołań, większość rozmów niezakończona | alarm, który każe najpierw sprawdzić potok |
+| liczenie wyniku | błąd w naszym kodzie | zgodność z kodem autorów i z niezależnym skryptem |
+| raport | liczba nie zgadza się z danymi | niezależny przegląd przelicza każdą liczbę od zera |
+| dowody | po czasie nie wiadomo, skąd liczba | pakiet surowych danych, logów i kodu ze skrótem SHA-256 każdego pliku |
+
+Z bramkami pracujemy według sześciu zasad.
+
+1. Najpierw pewność potoku, potem modele. Każdy przebieg poprzedza lista pytań z dowodami o build, szablon i limity.
+2. Każde ustawienie, które da się sprawdzić, jest bramką w kodzie, a nie punktem do odhaczenia.
+3. Bramka sama jest kodem, więc ma test z przypadkiem, który musi przejść, i z przypadkiem, który musi oblać. Testy sprawdzamy mutacjami.
+4. Każdą bramkę próbujemy na prawdziwym serwerze. Serwer z limitem musi odpaść, a bez limitu przejść.
+5. Audytów jest kilka i są niezależne, bo audytor też się myli.
+6. Luki zamykamy od razu i w całości, a te jeszcze otwarte nazywamy wprost.
+
+## Dwanaście błędów po kolei
+
+Kolejność jest taka, w jakiej je znaleźliśmy. Przy każdym błędzie stoi jego wpływ na wynik i bramka, która z niego powstała.
+
+### 1. Część zadań zalicza agent, który nic nie robi
+
+Agent kontrolny zalicza 46% zadań airline (23 z 50), 5,3% zadań retail i żadnego w banking. W airline wynik w okolicy 46% nie mówi więc nic o umiejętnościach. Oba Bieliki są tam istotnie poniżej agenta, który nic nie robi. Bielik v3.2 jest od niego lepszy w 2 zadaniach i gorszy w 23 (p = 2·10⁻⁵), a v3.1 lepszy w 4 i gorszy w 21 (p = 9·10⁻⁴). Kontrolny miał przy tym jedną próbę na zadanie, modele po cztery. Podobny problem opisali Zhu i współautorzy[^abc] oraz autorzy SABER, którzy poprawili adnotacje τ-bench[^saber].
+
+<Figure caption="τ²-bench airline, pass^1 w procentach. Agent, który od razu oddaje rozmowę konsultantowi, wyprzedza oba Bieliki.">
+<Bars
+	unit="%"
+	max={100}
+	rows={[
+		{ label: 'LFM3-1.7B', value: 74.0 },
+		{ label: 'agent, który nic nie robi', value: 46.0, mark: true },
+		{ label: 'Bielik 11B v3.1', value: 26.0 },
+		{ label: 'Bielik 11B v3.2', value: 12.0 },
+	]}
+/>
+</Figure>
+
+**Bramka.** Przy każdym wyniku podajemy też wynik na zadaniach, których kontrolny nie zalicza. W airline to 27 zadań, na których LFM3 ma 63%, Bielik v3.2 5,6% (1,3–20,9%), a v3.1 6,5% (1,7–22,1%).
+
+### 2. Błąd modelu liczony na jego korzyść
+
+Gdy model przepełni kontekst, zepsuje JSON wywołania albo zwróci pustą odpowiedź, τ²-bench zgłasza wyjątek i zapisuje rozmowę jako błąd infrastruktury. Kod autorów takie rozmowy pomija. Model, który częściej kończy rozmowę błędem, wypada więc lepiej. Notatki do wydania 1.0.1 mówią, że tabela liczy je jako porażki[^repo], ale funkcja licząca robi inaczej. Bielik v3.2 w retail ma 38,9% metodą autorów i 34,6%, gdy błąd modelu jest porażką. W banking to 5,2% i 3,4%.
+
+**Bramka.** agent007 rozpoznaje błąd modelu po typie wyjątku i po tym, że powstał w turze agenta, a nie klienta. Taka rozmowa jest porażką. Inne błędy infrastruktury pomija i oznacza przebieg jako niekompletny. Do tabeli trafiają obie liczby.
+
+### 3. τ²-bench powtarza rozmowę po błędzie
+
+Domyślnie τ²-bench uruchamia rozmowę przerwaną wyjątkiem do czterech razy i zapisuje tylko ostatnią[^repo]. Błąd modelu może zniknąć bez śladu, a wynik rośnie.
+
+**Bramka.** Każdy przebieg idzie z `--max-retries 0`, zapisanym w wyniku i sprawdzanym przy wznowieniu.
+
+### 4. Rozmowy przerwane błędem nie mają treści
+
+Rozmowa przerwana wyjątkiem zapisuje się bez wiadomości, zostaje sam komunikat błędu. U Bielika v3.2 to 349 z 1500 rozmów, w których nie da się sprawdzić, co model robił.
+
+**Bramka.** agent007 liczy takie rozmowy i podaje ich liczbę przy wyniku. Wnioski z samych zapisanych rozmów oznaczamy jako oparte na niepełnych danych.
+
+### 5. Dwie daty w jednym prompcie
+
+Zasady większości domen podają „dzisiejszą” datę, w airline 15 maja 2024. Szablon czatu Bielika potrafi dokleić datę z zegara serwera, więc agent dostaje dwie sprzeczne. Tak było z hostowanym API, zanim zaczęło przepuszczać `chat_template_kwargs`. Bielik szukał wtedy lotów w grudniu 2026 roku i nic nie znajdował.
+
+**Bramka.** Datę ustalamy dla domeny, wysyłamy w argumentach szablonu, zapisujemy w wyniku i sprawdzamy, zanim agent007 zestawi dwa przebiegi.
+
+### 6. Serwer składa inny prompt niż karta modelu
+
+Ten sam model na dwóch serwerach może dostać inny prompt, z inną wersją szablonu, innymi znakami specjalnymi albo innym opisem narzędzi.
+
+**Bramka.** Przed przebiegiem agent007 składa prompt z szablonu i tokenizera karty i porównuje go token po tokenie z promptem serwera. Serwer, który na `/tokenize` nie oddaje identyfikatorów tokenów, odpada. To, że wynik narzędzia trafia do promptu, sprawdziliśmy na razie ręcznie przez `/tokenize` i `/detokenize`. W kodzie tej bramki jeszcze nie ma i to jest otwarta luka.
+
+### 7. Limit z jednego benchmarku w drugim
+
+Skrypt startowy serwera ustawiał 4096 tokenów na odpowiedź, bo wymaga tego protokół BFCL[^bfclcode]. Ten sam serwer obsłużył potem τ²-bench, gdzie takiego limitu nie ma. Limit ucinał między innymi tury, w których Bielik v3.2 wypisywał po jednym zdaniu około 4060 znaków nowej linii.
+
+| Domena | Bez limitu minus z limitem | p |
+|---|---:|---:|
+| retail | −2,0 pp [−7,2; +3,3] | 0,52 |
+| airline | −0,5 pp | 1,0 |
+| telecom | +0,2 pp | 1,0 |
+| banking | +0,5 pp | 0,75 |
+
+Wnioski się nie zmieniły, ale nie dało się tego wiedzieć bez powtórki.
+
+**Bramka.** Przed każdym przebiegiem agent007 prosi serwer o odpowiedź do końca kontekstu i sprawdza, gdzie serwer ją zakończył. Przy wcześniejszym końcu przebieg nie startuje. Pierwsza wersja bramki zakładała stały zapas 512 tokenów na prompt i odrzuciła poprawny serwer, bo sam prompt miał ponad tysiąc tokenów. Teraz bramka mierzy długość promptu zamiast ją zgadywać, odrzuca serwer z limitem i przepuszcza serwer bez limitu.
+
+### 8. Limit czasu, który działał jak limit długości
+
+W powtórce bez limitu tokenów przerwało się 85 z 1500 rozmów, 75 na limicie czasu i 10 na błędzie `BadGateway`. Złożyły się na to cztery rzeczy. Klient litellm, przez który τ²-bench łączy się z agentem, czeka domyślnie 600 sekund[^litellm]. Tyle samo czekał nasz przekaźnik. Pojedynczy strumień na A100 daje około 50 tokenów na sekundę, więc 32 tys. tokenów to około 11 minut. A przy około 30 rozmowach naraz na jednej karcie trwa to jeszcze dłużej.
+
+Limit czasu działał więc jak limit długości liczony w sekundach. Nie był nawet ostry. τ²-bench ponawia każde zapytanie HTTP do trzech razy, więc część odpowiedzi przeszła mimo przekroczenia 600 sekund. To ponawianie pojedynczego zapytania, a nie całej rozmowy, które wyłączyliśmy przy błędzie 3.
+
+<Callout label="co zadziałało">agent007 nie policzył tych 85 rozmów jako porażek Bielika. Uznał je za błędy infrastruktury, oznaczył wynik jako niekompletny i podniósł alarm.</Callout>
+
+**Poprawka.** Czas na odpowiedź wynosi teraz 4 godziny, dość, by zapełnić 32 tys. tokenów nawet przy 10 tokenach na sekundę. Testy pilnują osobno obu miejsc, w których ustawiony był czas. 85 rozmów dokończyliśmy z tymi samymi seedami, a pozostałe 1415 porównaliśmy bajt po bajcie z kopią sprzed dokończenia. Są identyczne. W tych 1415 rozmowach v3.2 tylko 9 odpowiedzi trwało dłużej niż 600 sekund i powstało od nowa po ponowieniu. Przy temperaturze 0 ponowienie potrafi zastąpić pętlę zwykłą odpowiedzią. Te 9 może więc nieznacznie zawyżać wynik v3.2. Przebieg v3.1 miał 4 godziny od początku.
+
+### 9. Parser przebiera uciętą odpowiedź za wywołanie
+
+Ten błąd znalazł dopiero niezależny przegląd raportu. agent007 liczył ucięte odpowiedzi po polu `finish_reason = "length"`. Parser wywołań vLLM zmienia jednak to pole na `tool_calls`, gdy ucięta odpowiedź zawiera wywołanie. W przebiegu z limitem 4096 kontrola widziała przez to 75 ucięć zamiast 115.
+
+**Bramka.** agent007 rozpoznaje teraz limit po samej liczbie tokenów, bo limit zostawia ślad, czyli wiele odpowiedzi tej samej, największej długości. Na przebiegu z limitem bramka znajduje wszystkie 115 ucięć, a na przebiegu końcowym i wszystkich przebiegach odniesienia żadnego. Jej pierwsza wersja dawała fałszywy alarm na odpowiedziach bez zapisanej długości i wyłapały to istniejące testy.
+
+### 10. Audytor też się myli
+
+Nasz niezależny skrypt audytu liczył początkowo przekroczenia czasu jako błędy modelu i dawał inny wynik niż agent007. Po ujednoliceniu reguły oba zgadzają się do czwartego miejsca po przecinku w każdej domenie. Wcześniej raport wewnętrzny twierdził, że wagi porównano ze skrótami z Hugging Face, choć zapisu porównania nie było. Porównaliśmy je więc naprawdę, 18 z 18 plików jest zgodnych, a wynik jest zapisany.
+
+### 11. Nieodczytane wywołanie liczone jako brak wywołania
+
+W kategoriach irrelevance BFCL poprawną odpowiedzią jest brak wywołania. Odpowiedź z wywołaniem, którego parser autorów nie umie odczytać, też liczy się jako brak wywołania, czyli jako sukces.
+
+**Bramka.** Przy każdym wyniku irrelevance agent007 podaje, ile odpowiedzi to naprawdę brak wywołania, a ile wywołania nieodczytane. Bielik v3.2 ma w live_irrelevance BFCL V3 59,1%, a naprawdę bez wywołania 58,6%. Przy okazji wyszło, że w danych BFCL V3 identyfikator `live_relevance_3-3-0` występuje dwa razy.
+
+### 12. Symulowany klient pomaga agentowi
+
+W telecom silny klient, gpt-5.2, sam z siebie robi część napraw na telefonie. U LFM3 wstępna analiza dała około 6% takich działań. Dokładnie tego nie policzyliśmy, bo wynik zależy od tego, co uznać za „sam z siebie”. Podnosi to wynik każdego agenta, więc 99,8% LFM3 w telecom podajemy z tym zastrzeżeniem.
+
+| # | Błąd | Wpływ na wynik | Jak wykryty |
+|---:|---|---|---|
+| 1 | zadania zaliczane przez agenta kontrolnego | zawyża słabe modele | agent kontrolny |
+| 2 | błąd modelu pomijany | zawyża modele, które częściej kończą rozmowę błędem | przegląd kodu autorów |
+| 3 | ponawianie rozmów | zawyża | przegląd ustawień domyślnych |
+| 4 | rozmowy bez treści | ukrywa przyczyny | surowe pliki |
+| 5 | sprzeczne daty | zaniża | lektura rozmów |
+| 6 | inny prompt serwera | dowolny | porównanie token po tokenie |
+| 7 | limit 4096 w τ²-bench | dowolny, tu najwyżej 2 pp | przegląd skryptu startowego |
+| 8 | limit czasu 600 s | wynik niekompletny | alarm agent007 |
+| 9 | parser zmienia powód końca | ukrywa ucięcia | niezależny przegląd |
+| 10 | błędy audytora | dowolny | drugi, niezależny audyt |
+| 11 | nieodczytane wywołanie jako sukces | zawyża irrelevance | diagnostyka formatu |
+| 12 | pomoc symulowanego klienta | zawyża telecom | lektura rozmów |
+
+## Wyniki
+
+### τ²-bench
+
+Błąd modelu liczymy jako porażkę, przedziały Wilsona po zadaniach.
+
+<Figure wide caption="τ²-bench, pass^1 z 95-procentowym przedziałem Wilsona. Przerywana kreska to agent, który nic nie robi. W telecom go nie liczyliśmy, a w banking stoi na zerze.">
+<svg viewBox="0 0 640 262" role="img" aria-label="Wynik pass^1 w czterech domenach τ²-bench z 95-procentowymi przedziałami ufności. LFM3-1.7B prowadzi w każdej domenie, oba Bieliki są w airline poniżej agenta, który nic nie robi.">
+<g font-size="12.5" fill="currentColor">
+<circle cx="114" cy="14" r="4.5"/><text x="124" y="18">LFM3-1.7B</text>
+<circle cx="226" cy="14" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="236" y="18">Bielik v3.1</text>
+<rect x="330" y="10" width="8" height="8"/><text x="344" y="18">Bielik v3.2</text>
+<path d="M442 6V22" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/><text x="452" y="18">agent, który nic nie robi</text>
+</g>
+<g fill="currentColor" font-size="12.5">
+<path d="M110.0 40V232" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="110.0" y="252" text-anchor="middle" fill-opacity="0.7">0%</text>
+<path d="M237.5 40V232" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="237.5" y="252" text-anchor="middle" fill-opacity="0.7">25%</text>
+<path d="M365.0 40V232" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="365.0" y="252" text-anchor="middle" fill-opacity="0.7">50%</text>
+<path d="M492.5 40V232" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="492.5" y="252" text-anchor="middle" fill-opacity="0.7">75%</text>
+<path d="M620.0 40V232" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="620.0" y="252" text-anchor="middle" fill-opacity="0.7">100%</text>
+<text x="0" y="70" font-weight="600">retail</text>
+<path d="M137.0 47V85" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
+<path d="M438.9 54H520.5" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle cx="483.3" cy="54" r="4.5"/>
+<path d="M158.4 66H225.3" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle cx="186.0" cy="66" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path d="M245.2 78H333.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect x="282.5" y="74" width="8" height="8"/>
+<text x="0" y="120" font-weight="600">airline</text>
+<path d="M344.6 97V135" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
+<path d="M418.0 104H538.9" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle cx="487.4" cy="104" r="4.5"/>
+<path d="M191.1 116H312.0" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle cx="242.6" cy="116" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path d="M138.6 128H231.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect x="167.2" y="124" width="8" height="8"/>
+<text x="0" y="170" font-weight="600">telecom</text>
+<path d="M601.1 154H620.0" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle cx="619.0" cy="154" r="4.5"/>
+<path d="M181.4 166H256.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle cx="214.0" cy="166" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path d="M130.9 178H181.9" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect x="145.3" y="174" width="8" height="8"/>
+<text x="0" y="220" font-weight="600">banking</text>
+<path d="M110.0 197V235" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
+<path d="M147.7 204H215.6" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle cx="174.3" cy="204" r="4.5"/>
+<path d="M112.5 216H144.7" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle cx="119.2" cy="216" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path d="M116.1 228H156.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect x="123.3" y="224" width="8" height="8"/>
+</g></svg>
+</Figure>
+
+<div class="wide-table">
+
+| Domena | Bielik v3.2 | Bielik v3.1 | LFM3-1.7B | Agent kontrolny |
+|---|---:|---:|---:|---:|
+| retail | 34,6% (26,5–43,8) | 14,9% (9,5–22,6) | 73,2% (64,5–80,5) | 5,3% |
+| airline | 12,0% (5,6–23,8) | 26,0% (15,9–39,6) | 74,0% (60,4–84,1) | 46,0% |
+| telecom | 7,7% (4,1–14,1) | 20,4% (14,0–28,7) | 99,8% (96,3–100) | – |
+| banking | 3,4% (1,2–9,1) | 1,8% (0,5–6,8) | 12,6% (7,4–20,7) | 0,0% |
+| średnia | 14,4% | 15,8% | 64,9% | – |
+
+</div>
+
+Zadania rozwiązane we wszystkich czterech próbach (pass^4) pokazują to samo dobitniej. LFM3 robi to w ponad połowie zadań retail i airline oraz w 99,1% telecom. Bieliki najwyżej w 9,6%.
+
+| Domena | Bielik v3.2 | Bielik v3.1 | LFM3-1.7B |
+|---|---:|---:|---:|
+| retail | 7,9% | 2,6% | 50,9% |
+| airline | 2,0% | 6,0% | 54,0% |
+| telecom | 0,0% | 9,6% | 99,1% |
+| banking | 1,0% | 0,0% | 5,2% |
+
+### LFM3-1.7B wobec Bielików
+
+<div class="wide-table">
+
+| Domena | LFM3 − v3.2 | znaki, lepszy / gorszy | LFM3 − v3.1 | znaki, lepszy / gorszy |
+|---|---:|---:|---:|---:|
+| retail | +38,6 pp* | 85 / 9 | +58,3 pp* | 97 / 6 |
+| airline | +62,0 pp [+51,0; +72,0] | 43 / 0 | +48,0 pp [+36,0; +60,0] | 37 / 4 |
+| telecom | +92,1 pp [+88,8; +95,2] | 114 / 0 | +79,4 pp [+73,0; +85,1] | 103 / 0 |
+| banking | +9,3 pp [+4,6; +14,2] | 20 / 2 | +10,8 pp [+5,9; +16,2] | 21 / 2 |
+
+</div>
+
+Wszystkie różnice są istotne, p &lt; 0,001 w obu testach, a w retail w teście znaków. W retail agent007 odmawia liczenia różnicy (gwiazdka), bo LFM3 nie dostawał daty w argumentach szablonu, a Bieliki dostawały. Zostaje test znaków.
+
+> W telecom LFM3-1.7B nie przegrywa z żadnym Bielikiem w ani jednym zadaniu, a w airline nie przegrywa z v3.2.
+
+### Bielik v3.2 wobec v3.1
+
+Oba Bieliki szły na kartach A100 tego samego typu, choć na różnych instancjach, z tymi samymi argumentami serwera, datami, seedami i klientem. Różnił się limit czasu odpowiedzi, 600 sekund w głównym przebiegu v3.2 i 4 godziny w v3.1, a agent007 dopuszcza porównanie we wszystkich domenach.
+
+<Figure caption="pass^1 od Bielika v3.1 do v3.2. Ciągła linia to różnica istotna w obu testach, przerywana nieistotna.">
+<svg viewBox="0 0 640 300" role="img" aria-label="Wykres nachylenia pass^1 od Bielika v3.1 do v3.2. Retail rośnie z 14,9 do 34,6%, airline spada z 26,0 do 12,0%, telecom z 20,4 do 7,7%, banking zmienia się nieistotnie z 1,8 do 3,4%.">
+<g fill="currentColor" font-size="12.5">
+<text x="230" y="22" text-anchor="middle" font-weight="600">Bielik v3.1</text>
+<text x="410" y="22" text-anchor="middle" font-weight="600">Bielik v3.2</text>
+<path d="M230 34V280M410 34V280" stroke="currentColor" stroke-opacity="0.15"/>
+<path d="M230 186.6L410 68.4" stroke="currentColor" stroke-width="2" fill="none"/>
+<circle cx="230" cy="186.6" r="3"/><circle cx="410" cy="68.4" r="3"/>
+<text x="218" y="190.6" text-anchor="end">retail  14,9%</text>
+<text x="422" y="72.4">34,6%  retail</text>
+<path d="M230 120.0L410 204.0" stroke="currentColor" stroke-width="2" fill="none"/>
+<circle cx="230" cy="120.0" r="3"/><circle cx="410" cy="204.0" r="3"/>
+<text x="218" y="124.0" text-anchor="end">airline  26,0%</text>
+<text x="422" y="208.0">12,0%  airline</text>
+<path d="M230 153.6L410 229.8" stroke="currentColor" stroke-width="2" fill="none"/>
+<circle cx="230" cy="153.6" r="3"/><circle cx="410" cy="229.8" r="3"/>
+<text x="218" y="157.6" text-anchor="end">telecom  20,4%</text>
+<text x="422" y="233.8">7,7%  telecom</text>
+<path d="M230 265.2L410 255.6" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" fill="none"/>
+<circle cx="230" cy="265.2" r="3"/><circle cx="410" cy="255.6" r="3"/>
+<text x="218" y="269.2" text-anchor="end">banking  1,8%</text>
+<text x="422" y="259.6">3,4%  banking</text>
+</g></svg>
+</Figure>
+
+| Domena | v3.2 − v3.1 | p | znaki, lepszy / gorszy | p |
+|---|---:|---:|---:|---:|
+| retail | +19,7 pp [+13,4; +26,3] | &lt; 0,001 | 58 / 11 | 8·10⁻⁹ |
+| airline | −14,0 pp [−22,0; −6,0] | 0,002 | 2 / 17 | 7·10⁻⁴ |
+| telecom | −12,7 pp [−19,7; −6,1] | &lt; 0,001 | 15 / 33 | 0,013 |
+| banking | +1,5 pp [−0,3; +3,6] | 0,19 | 6 / 2 | 0,29 |
+
+Nowsza wersja jest istotnie lepsza w retail i istotnie gorsza w airline i telecom. W banking obie są poniżej 4% i różnicy nie widać.
+
+### Kwantyzacja FP8
+
+Bielika v3.1 policzyliśmy w airline także w wersji FP8 od autorów Bielika, na tej samej instancji A100. FP8 ma 27,5%, BF16 26,0%, różnica parami +1,5 pp [−5,0; +8,0] przy p = 0,78, a test znaków daje 9 / 7, p = 0,80. Wpływu FP8 nie widać, choć przy 50 zadaniach przedział nie wyklucza różnicy rzędu 5–8 pp. Innych domen w FP8 nie liczyliśmy.
+
+### BFCL V4
+
+<Figure caption="BFCL V4, odsetek poprawnych odpowiedzi. Pojedyncze wywołania (non_live) wychodzą wszystkim podobnie, rozmowy wieloturowe (multi_turn) rozdzielają modele.">
+<Bars
+	unit="%"
+	max={100}
+	rows={[
+		{ label: 'non_live · LFM3-1.7B', value: 86.9 },
+		{ label: 'non_live · Bielik v3.2', value: 87.8 },
+		{ label: 'non_live · Bielik v3.1', value: 85.6 },
+		{ label: 'multi_turn · LFM3-1.7B', value: 61.9, mark: true },
+		{ label: 'multi_turn · Bielik v3.2', value: 13.4, mark: true },
+		{ label: 'multi_turn · Bielik v3.1', value: 5.5, mark: true },
+	]}
+/>
+</Figure>
+
+| Część (zadania) | Bielik v3.2 | Bielik v3.1 | LFM3-1.7B |
+|---|---:|---:|---:|
+| non_live (1150) | 87,8 | 85,6 | 86,9 |
+| live (1351) | 76,7 | 72,4 | 80,6 |
+| irrelevance (240 + 884) | 61,5 | 75,3 | 84,5 |
+| multi_turn (800) | 13,4 | 5,5 | 61,9 |
+| memory kv (155) | 9,0 (5,5–14,6) | 11,6 (7,5–17,6) | 51,6 (43,8–59,3) |
+| memory vector (155) | 16,8 (11,7–23,4) | 16,1 (11,2–22,7) | 71,6 (64,1–78,1) |
+| memory rec_sum (155) | 32,3 (25,4–40,0) | 25,2 (19,0–32,5) | 65,8 (58,0–72,8) |
+
+Irrelevance to średnia kategorii irrelevance i live_irrelevance, a przy pamięci w nawiasie jest przedział Wilsona. τ²-bench liczyliśmy na A100 SXM4, BFCL V4 na A100 PCIe, obie po 80 GB, z tym samym obrazem serwera.
+
+**Pojedyncze wywołania nie różnicują modeli.** W non_live dzieli je 2,2 pp. Na prawdziwych zapytaniach użytkowników (live) LFM3 prowadzi o 3,9 pp przed v3.2 i o 8,2 pp przed v3.1.
+
+**Rozmowy wieloturowe różnicują je bardzo.** Bieliki przegrywają we wszystkich czterech kategoriach multi_turn, nie tylko w długim kontekście. Przepełnienia kontekstu tłumaczą niewiele, bo nawet gdyby wszystkie takie zadania były zaliczone, v3.2 miałby 17,0%, a v3.1 7,8%. Format wywołań też nie. Bielik v3.1 w 62 porażkach zapisał wywołanie w treści odpowiedzi, którego parser z karty nie odczytał, ale nawet gdyby wszystkie były poprawne, miałby najwyżej 13,3%. To ten sam obraz co w τ²-bench.
+
+**v3.2 częściej niż v3.1 i LFM3 wywołuje funkcję tam, gdzie żadna nie pasuje.** Żadna z 445 porażek v3.2 w irrelevance nie jest wywołaniem zgubionym przez parser, każda to prawdziwe wywołanie.
+
+Wynik pamięci z jednego przebiegu ma rozrzut porównywalny z przedziałem, bo pytania zależą od kilku łańcuchów pamięci. Różnic mniejszych niż około 10 pp w pamięci nie interpretujemy.
+
+### BFCL V3, kwantyzacja i tryb prompt
+
+W trybie FC Bielik v3.1 w FP8 z hostowanego API różni się od BF16 z A100 najwyżej o 2,7 pp, poza live_parallel, gdzie chodzi o 2 z 16 zadań. Żadna różnica nie jest istotna w teście McNemara, najmniejsze p to 0,065. FP8 pochodzi jednak z innego serwera, więc to porównanie nie oddziela kwantyzacji od serwera.
+
+W trybie prompt Bielik v3.2 się załamuje, z 20,8% w simple i 1,0% w parallel, bo pisze JSON zamiast formatu `[f(a=1)]` z instrukcji. W tym trybie v3.1 w FP8 z API wypada istotnie lepiej niż w BF16 z A100, w simple 70,8% wobec 61,3% (McNemar, p = 4·10⁻¹⁰). Zapytania były te same, serwery różne, a tryb prompt reaguje na różnice w serwowaniu, więc ta różnica nie mówi, czy winna jest kwantyzacja.
+
+## Jak przegrywa Bielik
+
+Same liczby nie mówią, dlaczego model przegrywa. Przeczytaliśmy więc rozmowy i policzyliśmy wzorce w surowych plikach.
+
+### Sięga po narzędzia klienta
+
+W telecom narzędzia diagnostyczne, takie jak `check_network_status`, `check_apn_settings` czy `check_sim_status`, ma tylko klient na swoim telefonie, a agent ma go poprosić o ich użycie. Bielik v3.2 wywołuje je sam w 383 z 456 rozmów, samo `check_network_status` 797 razy. Z 4179 błędów narzędzi w telecom 4138 to „Tool … not found”, z czego 3754 dotyczy narzędzi klienta, a 384 narzędzi, których nie ma nigdzie, jak `get_plan_by_id`. Te błędy wyczerpują limit dziesięciu i tak kończy się 356 z 456 rozmów.
+
+Model nie rozumie, że w podwójnej kontroli nie wszystkie narzędzia z opisu domeny są jego. Autorzy Bielika opisują ten sam wzorzec w raporcie v3.2, gdzie w 11 z 20 rozmów telecom model wyczerpuje limit błędów narzędzi[^bielik32].
+
+### Setki wywołań w jednej turze
+
+W czterech turach retail Bielik v3.2 wysłał 501, 642, 722 i 762 wywołania, na przykład 761 razy `get_item_details` z kolejnymi numerami produktów. Zgaduje identyfikatory, zamiast sprawdzić je w zamówieniu. Takie odpowiedzi mają do 25 936 tokenów i zapychają kontekst, a z 2283 błędów „Item not found” w retail 2181 pochodzi z tych czterech tur.
+
+### Powtarza to samo
+
+Model powtarza to samo wywołanie z tymi samymi argumentami, także zaraz po komunikacie o błędzie. Rekord to 97 razy w jednej rozmowie. Zaraz po błędzie zdarza się to około 700 razy w telecom, 570 w retail i 98 w airline. Rozmów z serią co najmniej dziesięciu identycznych wywołań jest 36 w telecom, 33 w retail, 14 w airline i 10 w banking.
+
+### Przepełnia kontekst
+
+<Figure caption="Bielik v3.2, odsetek rozmów przerwanych przepełnieniem kontekstu 32 tys. tokenów, zawsze w turze agenta. W nawiasie liczba rozmów.">
+<Bars
+	unit="%"
+	max={100}
+	rows={[
+		{ label: 'banking (226 z 388)', value: 58.2, mark: true },
+		{ label: 'airline (56 z 200)', value: 28.0 },
+		{ label: 'retail (51 z 456)', value: 11.2 },
+		{ label: 'telecom (16 z 456)', value: 3.5 },
+	]}
+/>
+</Figure>
+
+W banking wyniki wyszukiwania w dokumentach są długie, więc część przepełnień może wynikać z samej domeny. Rozmowy przerwane przepełnieniem zapisują się bez treści, więc tych przyczyn nie da się rozdzielić.
+
+### Starsza wersja częściej nie robi nic
+
+Bielik v3.1 przegrywa inaczej. Narzędzia klienta w telecom woła rzadziej, 617 razy w 216 rozmowach, a limit błędów wyczerpuje w 2. Nie wpada w pętle, bo najdłuższa seria identycznych wywołań ma długość 5, a najwięcej wywołań w jednej turze to 15. Kontekst przepełnia tylko w 6 rozmowach banking. Za to częściej nie woła żadnego narzędzia.
+
+| Domena | v3.1 bez wywołania | z tego zaliczone | v3.2 bez wywołania |
+|---|---:|---:|---:|
+| retail | 11 z 456 | 2 | 0 z 405 |
+| airline | 23 z 199 | 16 | 1 ze 144 |
+| telecom | 78 z 455 | 25 | 2 z 440 |
+| banking | 148 z 382 | 0 | 5 ze 162 |
+
+Liczymy rozmowy zakończone bez błędu. W airline prawie co trzecie zaliczenie v3.1 (16 z 52) to rozmowa bez jednego wywołania i wszystkie przypadają na zadania, które zalicza też agent kontrolny.
+
+> Zmienił się sposób porażki. v3.1 częściej nie robi nic, a v3.2 robi za dużo.
+
+## Co z tego wynika
+
+**Rozmiar nie przesądza.** LFM3 ma 1,7 mld parametrów, Bielik 11 mld. W pojedynczych wywołaniach BFCL V4 trzy modele idą łeb w łeb, a w rozmowach, w τ²-bench i w części wieloturowej BFCL V4, mniejszy model wygrywa wyraźnie. Z v3.2 w dwóch domenach nie przegrywa ani jednego zadania, z v3.1 w jednej. Najpewniej różni je prowadzenie rozmowy, czyli wiedza, które narzędzie jest czyje, kiedy zapytać i kiedy przestać powtarzać wywołanie.
+
+**Bramki są potrzebne także wtedy, gdy błąd okazał się mały.** Usunięcie limitu 4096 tokenów przesunęło wyniki najwyżej o 2 pp, nieistotnie. Bez powtórki nie dałoby się tego stwierdzić, a przy innym modelu ten sam limit mógłby przesądzić o rankingu. LFM3 miał w τ²-bench 2860 tur dłuższych niż 4096 tokenów, tyle że w jego przebiegu limitu nie było. Trafność wyniku zależy od tego, czy potok mierzy to, co miał mierzyć, a nie od tego, czy błąd przypadkiem wyszedł mały.
+
+**Jeden błąd potrafi ukryć drugi.** Limit czasu 600 sekund był od początku, ale nie było go widać, dopóki limit 4096 tokenów ucinał długie odpowiedzi wcześniej. Zdjęcie jednego ukrytego ograniczenia odsłoniło następne, więc po każdej poprawce potoku powtarzamy pełny audyt.
+
+**Wynik zależy od księgowania błędów.** Te same rozmowy Bielika v3.2 w retail dają 34,6% albo 38,9%, zależnie od tego, czy błąd modelu jest porażką. Nowy kod liczący wyniki w wersji 2.0.0, wydanej już jako „τ-bench 2.0.0”, znów wyłącza z wyniku rozmowy zakończone błędem[^repo]. Raport z benchmarku agentowego bez opisu księgowania błędów jest niepełny. Liu dochodzi do podobnego wniosku i zaleca podawanie odsetka faktycznie ocenionych rozmów[^silent].
+
+**Ranking modeli jest mniej pewny niż ranking systemów.** Hardy i współautorzy pokazali, że rankingi całych systemów, modeli z nakładką, są stabilne, a rankingi samych modeli dużo mniej[^hardy]. Nasze wyniki dotyczą konkretnego systemu, czyli modelu na vLLM z parserem z karty, w τ²-bench 1.0.1, z klientem gpt-5.2. Przy przewadze LFM3 istotnej w każdej domenie (w retail tylko w teście znaków) ta niepewność nie zmienia wniosku. Przy różnicach kilku punktów, jak w pojedynczych wywołaniach BFCL, już ma znaczenie.
+
+## Czego ten pomiar nie mówi
+
+1. **Temperatura 0.** Wszystkie modele szły w τ²-bench przy temperaturze 0, zgodnie z protokołem, choć karta Bielika zaleca 0,3. Osobny pomiar Bielika v3.2 na GPQA Diamond pokazał, że pętle biorą się głównie z dekodowania zachłannego. Przy temperaturze 0 do końca okna dochodzi 37% odpowiedzi, a przy 0,6 z top_p 0,95 od 0,5 do 3%. W τ²-bench tego nie sprawdzaliśmy, więc część porażek v3.2 z pętlami może zależeć od temperatury.
+2. **FP8 tylko w jednej domenie.** W τ²-bench tylko airline, a w BFCL V3 z innego serwera.
+3. **LFM3 bez daty w argumentach.** LFM3 szedł bez argumentów daty i na nowszym vLLM 0.34.0. To, że data nie tłumaczy jego przewagi, wnioskujemy z wielkości różnic, a nie z pomiaru.
+4. **Jeden symulowany klient.** Wszystko liczyliśmy z gpt-5.2 przy `reasoning_effort` low. Inny klient może zmienić wyniki, najbardziej w telecom.
+5. **Rozmowy bez treści.** Przyczyn 349 takich rozmów v3.2 nie znamy w pełni.
+6. **Wersja benchmarku.** Wyniki dotyczą τ²-bench 1.0.1 i nie są porównywalne z 2.0.0[^repo].
+7. **Jedna próba kontrolnego.** Modele miały po cztery.
+8. **BFCL V4 bez wyszukiwania.** Bez tej kategorii nie ma wyniku łącznego, więc 71,39 podawanego przez Liquid AI dla LFM3 nie da się zestawić z naszymi liczbami. Limit 4096 tokenów bardziej uwiera LFM3, bo liczy się do niego rozumowanie. Liczymy w trybie FC, a autorzy liczą modele otwarte zwykle w trybie prompt.
+9. **agent007 to nasz kod.** Liczby porównujemy z kodem autorów i z niezależnym skryptem, ale błąd wspólny dla obu jest możliwy.
+
+## Lista kontrolna
+
+### Przed przebiegiem
+
+- skróty wszystkich plików wag zgodne z listą autorów i zapisane;
+- prompt serwera zgodny token po tokenie z szablonem i tokenizerem karty;
+- argumenty szablonu, w tym data, wysłane, zapisane i zgodne z domeną;
+- ustawienia losowania, które serwer faktycznie stosuje, razem z polami z pliku modelu, zapisane i jednakowe dla porównywanych modeli;
+- serwer nie ucina odpowiedzi przed końcem kontekstu, sprawdzone pomiarem na prawdziwym serwerze;
+- limit czasu klienta HTTP i każdego przekaźnika dłuższy niż zapełnienie kontekstu przy najgorszym obciążeniu;
+- ponawianie rozmów wyłączone;
+- wersja benchmarku, symulowany klient, liczba prób i seed przypięte i zapisane.
+
+### Po przebiegu
+
+- każde zadanie ma komplet prób, bez duplikatów;
+- zero błędów infrastruktury albo wznowienie z kontrolą, że skończone rozmowy się nie zmieniły;
+- jeden build serwera i jeden model klienta w całym przebiegu;
+- żadnej odpowiedzi uciętej przed końcem kontekstu, liczonej po tokenach, a nie po `finish_reason`;
+- liczba rozmów przerwanych błędem modelu i zapisanych bez treści podana przy wyniku;
+- wynik na zadaniach, których kontrolny nie zalicza, podany obok;
+- wynik przeliczony niezależnym skryptem i zgodny z nakładką i metodą autorów.
+
+### Przed publikacją
+
+- niezależny przegląd przeliczył każdą liczbę od zera;
+- pakiet dowodów ma skrót każdego pliku i żadnego trwałego klucza API.
+
+## Pytania, które padają najczęściej
+
+**Czy LFM3 jest po prostu lepszy od Bielika?** W rozmowach agentowych τ²-bench, na tym protokole, tak, w każdej domenie i istotnie. Zastrzeżenie jest jedno. Bieliki szły przy temperaturze 0, przy której v3.2 łatwo wpada w pętle. W rozmowach wieloturowych BFCL V4, z równymi ustawieniami, przewaga jest podobna, 61,9% wobec 13,4% i 5,5%. W pojedynczych wywołaniach modele są blisko. O innych zadaniach, choćby po polsku, te wyniki nic nie mówią.
+
+**Czy FP8 tłumaczy słaby wynik Bielika?** Nie, bo wszystkie główne wyniki τ²-bench obu Bielików są w BF16.
+
+**Czy ucinanie odpowiedzi nie zaniżyło wyniku Bielika?** Nie. Końcowe przebiegi obu Bielików nie mają ani jednej odpowiedzi uciętej przed końcem kontekstu ani jednego błędu infrastruktury.
+
+**Dlaczego nie liczyć tak jak autorzy τ²-bench?** Podajemy obie liczby. Metoda autorów pomija rozmowy zakończone błędem modelu, więc nagradza modele, które częściej kończą rozmowę błędem, a według notatek do 1.0.1 ich własna tabela liczy takie rozmowy jako porażki.
+
+**Czy da się to odtworzyć?** Tak. Surowe rozmowy, logi serwera, kod nakładki z pełną historią i wersje bibliotek leżą w pakiecie ze skrótami SHA-256, a każdą liczbę stąd da się przeliczyć z surowych plików.
+
+**Ile to kosztowało?** Około 318 dolarów w sumie.
+
+| Pozycja | Koszt |
+|---|---:|
+| OpenAI, symulowany klient gpt-5.2, sędzia gpt-4.1 w banking i próby przed przebiegami | ok. 255 $ |
+| wynajęte karty A100 z dyskami, 16–29 listopada | ok. 33 $ |
+| OpenRouter | ok. 2,5 $ |
+| karty A100 do BFCL V4 i innych benchmarków, początek grudnia | ok. 27 $ |
+| razem | ok. 318 $ |
+
+Sam klient w końcowych przebiegach z 26–29 listopada kosztował według zapisów τ²-bench co najmniej 144 $. To dolna granica, bo rozmowy przerwane błędem nie zapisują kosztu. Pełny przebieg v3.1 we wszystkich domenach to 66,5 $, z czego telecom 35 $.
+
+## Dane
+
+Pakiet dowodów do pomiarów z 16–29 listopada ma około 208 MB i 1547 plików, w tym listę skrótów pozostałych 1546. SHA-256 całego pakietu to `6317abe240386948939f1dc8f5245f5945face9c5ce62e5014c9a414d0dac4bb`.
+
+W pakiecie są surowe rozmowy τ²-bench wszystkich modeli i agenta kontrolnego, także kopia sprzed dokończenia, surowe odpowiedzi BFCL, wyniki agent007, logi serwera vLLM i skróty wag, kod agent007 z pełną historią, wersje `tau2-bench` i kodu BFCL oraz skrypt niezależnego audytu. Przed spakowaniem sprawdziliśmy, że żaden plik nie zawiera naszych kluczy API ani klucza serwera. W argumentach przebiegów zostały tylko jednorazowe klucze lokalnego przekaźnika, ważne w czasie przebiegu i na jednym komputerze. Surowe odpowiedzi i oceny BFCL V4 trzymamy osobno, w tym samym układzie. Oba zestawy udostępniamy na prośbę.
+
+[^vllm]: Kwon W., Li Z., Zhuang S., Sheng Y., Zheng L., Yu C. H. i in. (2023). *Efficient Memory Management for Large Language Model Serving with PagedAttention*. SOSP '23, s. 611–626. [doi:10.1145/3600006.3613165](https://doi.org/10.1145/3600006.3613165)
+[^vllmtools]: vLLM. *Tool Calling*, dokumentacja. [docs.vllm.ai/en/latest/features/tool_calling.html](https://docs.vllm.ai/en/latest/features/tool_calling.html)
+[^card32]: SpeakLeash. *Bielik-11B-v3.2-Instruct*, karta modelu, licencja Apache 2.0. [huggingface.co/speakleash/Bielik-11B-v3.2-Instruct](https://huggingface.co/speakleash/Bielik-11B-v3.2-Instruct)
+[^abc]: Zhu Y., Jin T., Pruksachatkun Y., Zhang A., Liu S., Cui S. i in. (2025). *Establishing Best Practices for Building Rigorous Agentic Benchmarks*. Preprint. [arXiv:2507.02825](https://arxiv.org/abs/2507.02825)
+[^silent]: Liu Y. (2026). *Silent Instrument Errors Reorder Agent Leaderboards*. Preprint. [arXiv:2611.04399](https://arxiv.org/abs/2611.04399)
+[^swev]: Chowdhury N., Aung J., Shern C. J., Jaffe O., Sherburn D., Starace G. i in. (13.08.2024). *Introducing SWE-bench Verified*. OpenAI. [openai.com/index/introducing-swe-bench-verified](https://openai.com/index/introducing-swe-bench-verified/)
+[^kapoor]: Kapoor S., Stroebl B., Siegel Z. S., Nadgir N., Narayanan A. (2024). *AI Agents That Matter*. Preprint. [arXiv:2407.01502](https://arxiv.org/abs/2407.01502)
+[^hal]: Kapoor S., Stroebl B., Kirgis P., Nadgir N., Siegel Z. S., Wei B. i in. (2025). *Holistic Agent Leaderboard: The Missing Infrastructure for AI Agent Evaluation*. ICLR 2026. [arXiv:2510.11977](https://arxiv.org/abs/2510.11977)
+[^tau1]: Yao S., Shinn N., Razavi P., Narasimhan K. (2024). *τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains*. ICLR 2025. [arXiv:2406.12045](https://arxiv.org/abs/2406.12045)
+[^tau2]: Barres V., Dong H., Ray S., Si X., Narasimhan K. (2025). *τ²-Bench: Evaluating Conversational Agents in a Dual-Control Environment*. Preprint. [arXiv:2506.07982](https://arxiv.org/abs/2506.07982)
+[^tauk]: Shi Q., Zytek A., Razavi P., Narasimhan K., Barres V. (2026). *τ-Knowledge: Evaluating Conversational Agents over Unstructured Knowledge*. Preprint. [arXiv:2603.04370](https://arxiv.org/abs/2603.04370)
+[^repo]: Sierra Research. *tau2-bench*, repozytorium kodu, licencja MIT; wydania 1.0.0 („τ³-bench 1.0.0”), 1.0.1 i 2.0.0 oraz CHANGELOG. [github.com/sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench), [wydania](https://github.com/sierra-research/tau2-bench/releases), [CHANGELOG](https://github.com/sierra-research/tau2-bench/blob/main/CHANGELOG.md)
+[^bfcl]: Patil S. G., Mao H., Yan F., Ji C. C.-J., Suresh V., Stoica I., Gonzalez J. E. (2025). *The Berkeley Function Calling Leaderboard (BFCL): From Tool Use to Agentic Evaluation of Large Language Models*. ICML 2025, PMLR 267:48371–48392. [proceedings.mlr.press/v267/patil25a](https://proceedings.mlr.press/v267/patil25a.html)
+[^gorilla]: Patil S. G., Zhang T., Wang X., Gonzalez J. E. (2024). *Gorilla: Large Language Model Connected with Massive APIs*. NeurIPS 2024. [arXiv:2305.15334](https://arxiv.org/abs/2305.15334)
+[^bielik3]: Ociepa K., Flis Ł., Kinas R., Wróbel K., Gwoździej A. (2025). *Bielik 11B v3: Multilingual Large Language Model for European Languages*. Preprint. [arXiv:2601.11579](https://arxiv.org/abs/2601.11579)
+[^bielik2]: Ociepa K., Flis Ł., Wróbel K., Gwoździej A., Kinas R. (2025). *Bielik 11B v2 Technical Report*. Preprint. [arXiv:2505.02410](https://arxiv.org/abs/2505.02410)
+[^card31]: SpeakLeash. *Bielik-11B-v3.1-Instruct*, karta modelu, licencja Apache 2.0. [huggingface.co/speakleash/Bielik-11B-v3.1-Instruct](https://huggingface.co/speakleash/Bielik-11B-v3.1-Instruct)
+[^prasa31]: Marszycki M. (10.11.2026). *Debiutuje Bielik 3.1. Polski model AI obsługuje 56 języków i zyskuje nowe możliwości agentowe*. ITwiz. [itwiz.pl/?p=75979](https://itwiz.pl/?p=75979)
+[^bielik32]: Ociepa K., Flis Ł., Wróbel K., Gwoździej A., Jezierski K., Ciuciura I. (2026). *Bielik 11B v3.2: Multilingual Continual Pre-training and Post-training for European Languages*. Preprint. [arXiv:2612.10041](https://arxiv.org/abs/2612.10041)
+[^lfm3card]: Liquid AI. *LFM3-1.7B*, karta modelu, LFM Open License v1.0. [huggingface.co/LiquidAI/LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B)
+[^lfm2]: Liquid AI Team: Amini A., Banaszak A., Benoit H., Böök A., Dakhran T., Duong S. i in. (2025). *LFM2 Technical Report*. Preprint. [arXiv:2511.23404](https://arxiv.org/abs/2511.23404)
+[^lfm3blog]: Liquid AI (27.10.2026). *Introducing LFM3: Every Modality for Specialized Intelligence*. [liquid.ai/blog/lfm3](https://www.liquid.ai/blog/lfm3)
+[^inspect]: UK AI Security Institute (2024). *Inspect AI: Framework for Large Language Model Evaluations*, oprogramowanie, licencja MIT. [github.com/UKGovernmentBEIS/inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai)
+[^bfclcode]: Kod oceny BFCL (gorilla, commit `56d7a7c`), plik `berkeley-function-call-leaderboard/bfcl/model_handler/local_inference/base_oss_handler.py`: limit 4096 tokenów odpowiedzi dla otwartych modeli. [github.com/ShishirPatil/gorilla](https://github.com/ShishirPatil/gorilla)
+[^wilson]: Wilson E. B. (1927). *Probable Inference, the Law of Succession, and Statistical Inference*. Journal of the American Statistical Association 22(158):209–212. [doi:10.1080/01621459.1927.10502953](https://doi.org/10.1080/01621459.1927.10502953)
+[^miller]: Miller E. (2024). *Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations*. Preprint. [arXiv:2411.00640](https://arxiv.org/abs/2411.00640)
+[^sign]: Dixon W. J., Mood A. M. (1946). *The Statistical Sign Test*. Journal of the American Statistical Association 41(236):557–566. [doi:10.1080/01621459.1946.10501898](https://doi.org/10.1080/01621459.1946.10501898)
+[^mcnemar]: McNemar Q. (1947). *Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages*. Psychometrika 12(2):153–157. [doi:10.1007/BF02295996](https://doi.org/10.1007/BF02295996)
+[^saber]: Cuadron A., Yu P., Liu Y., Gupta A. (2025). *SABER: Small Actions, Big Errors — Safeguarding Mutating Steps in LLM Agents*. Preprint. [arXiv:2512.07850](https://arxiv.org/abs/2512.07850)
+[^litellm]: LiteLLM 1.81.11, wersja przypięta przez tau2-bench 1.0.1, `litellm/main.py`: domyślny czas oczekiwania 600 s, gdy wywołanie nie poda własnego. [github.com/BerriAI/litellm](https://github.com/BerriAI/litellm)
+[^hardy]: Hardy M., Azam R., Reuel A., Kochenderfer M., Koyejo S. (2026). *Agent Evaluation Reliability: More Tasks Won't (Always) Fix An Agent Leaderboard*. Preprint. [arXiv:2610.00651](https://arxiv.org/abs/2610.00651)
