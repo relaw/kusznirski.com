@@ -2,7 +2,7 @@
 title: 'Wynik, który nie jest wynikiem modelu'
 description: 'Benchmark agentowy mierzy cały potok, a nie sam model. Przez miesiąc pomiarów Bielika 11B i LFM3-1.7B znaleźliśmy w naszym potoku 23 błędy, które wyglądały jak wynik modelu. Trzy wróciły w nowym kodzie, a jeden z nich stoi za większością 16-punktowej różnicy w GPQA. Większość z nich zamieniliśmy w bramki jakości, czyli sprawdzenia w kodzie, które same zatrzymują zły przebieg albo oznaczają wynik.'
 pubDate: 2026-11-29
-updatedDate: 2026-12-15
+updatedDate: 2026-12-16
 no: 1
 ---
 
@@ -131,6 +131,8 @@ Przedział liczymy po zadaniach, a nie po próbach. Cztery próby jednego zadani
 </Figure>
 
 Modele porównujemy parami, na tych samych zadaniach, co mocno zmniejsza wariancję wobec odejmowania dwóch średnich. Stosujemy dwa testy. Pierwszy to różnica średnich wyników zadań z przedziałem i wartością p, zapisywana jako +62,0 pp [+51,0; +72,0]. Drugi to test znaków[^sign], który liczy tylko zadania wygrane i przegrane przez model A, nic nie zakładając o rozkładzie. Wynik nazywamy mocnym, gdy oba dają p &lt; 0,05, a gdy się rozjeżdżają, piszemy o tym. W BFCL dwa przebiegi tego samego modelu porównujemy testem McNemara[^mcnemar].
+
+Przedział opisuje tylko dobór zadań. Drugie źródło rozrzutu to sam przebieg. Bielik v3.2 przy temperaturze 0,6 z rozumowaniem dostał na tych samych 198 pytaniach GPQA Diamond w czterech przebiegach 53,5%, 55,6%, 50,5% i 52,5%. Odchylenie standardowe to 2,1 pp, a bez rozumowania 1,8 pp. Temperatura 0 nie daje gwarancji powtórzenia, bo serwer pod obciążeniem nie odtwarza generacji. Powtórka SciCode na tak samo ustawionym serwerze zaliczyła 33 kroki z 288 zamiast 41, czyli 11,5% wobec 14,2%. Różnicy mniejszej niż 2 do 3 pp jeden przebieg więc nie rozstrzyga, nawet na tych samych zadaniach.
 
 Obok każdego wyniku τ²-bench stoi **agent kontrolny**, który nic nie robi. Od razu przekazuje rozmowę konsultantowi i niczego nie zmienia w bazie. Zadanie, które zalicza taki agent, nie sprawdza żadnej umiejętności.
 
@@ -372,6 +374,8 @@ Przy sprawdzaniu nowej reguły ucięć skrypt oceny nadpisał pliki z ocenami po
 
 Większość grudniowych błędów wyszła przed przebiegiem, w audycie, pilocie albo kalibracji. Dwa z trzech, które wróciły, wyszły dopiero po przebiegu, bo bramki z listopada stały w innym kodzie.
 
+Wpływ na wynik dało się zmierzyć w siedmiu błędach. W czterech to najwyżej 2 pp, czyli tyle co szum powtórki tego samego przebiegu, w jednym do 3,3 pp, a w dwóch 14 i 16 pp. Mały błąd różni się od szumu kierunkiem. Szum przesuwa wynik raz w górę, raz w dół. Błąd, który zawyża, zawyża w każdym przebiegu, więc powtórki go nie uśredniają.
+
 ## Błąd potoku czy zachowanie modelu
 
 Nie każda dziwna liczba to błąd potoku. Zanim nazwiemy coś zachowaniem modelu, wykluczamy potok bramkami, a potem czytamy surowe rozmowy. Dopiero gdy prompt jest zgodny z kartą, parser odczytał każde wywołanie, a środowisko je wykonało, wzorzec należy do modelu.
@@ -530,6 +534,8 @@ Pojedyncze wywołania nie różnicują modeli, w non_live dzieli je 2,2 pp. Rozm
 
 Na liście zestawów z raportu LFM3, przy temperaturze 0, Bielik traci do LFM3 ponad 20 punktów w 14 z 18 wierszy. Ustawienia Liquid AI, czyli temperatura 0,6 z rozumowaniem, podnoszą Bielika v3.2, ale luki nie zamykają. W LiveCodeBench v6, na próbie 200 zadań, ma 66,0 wobec 73,3 u LFM3, w GPQA Diamond 53,0 wobec 63,6, a w IFBench 35,7 wobec 75,7.
 
+Wyniki zestawów z tej listy pokazuje publiczny [portal ewaluacji Fabryki AI](https://portal.fabryka.ai/). Każdy wynik ma tam 95-procentowy przedział ufności i prowadzi do ocen pojedynczych zadań.
+
 ## Ile to kosztowało i na czym
 
 Cały pomiar od 16 listopada do 14 grudnia kosztował co najmniej 528 dolarów. Nie ma w tym kilku pozycji z grudnia, które nie są jeszcze rozliczone, między innymi powtórki SciCode.
@@ -608,7 +614,7 @@ Grudniowe karty dostawca mógł w każdej chwili odebrać i raz to zrobił. Zerw
 
 Pakiet dowodów do pomiarów z 16–29 listopada ma około 208 MB i 1547 plików, w tym listę skrótów pozostałych 1546. SHA-256 całego pakietu to `6317abe240386948939f1dc8f5245f5945face9c5ce62e5014c9a414d0dac4bb`.
 
-W pakiecie są surowe rozmowy τ²-bench wszystkich modeli i agenta kontrolnego, także kopia sprzed dokończenia, surowe odpowiedzi BFCL, wyniki agent007, logi serwera vLLM i skróty wag, kod agent007 z pełną historią, wersje `tau2-bench` i kodu BFCL oraz skrypt niezależnego audytu. Przed spakowaniem sprawdziliśmy, że żaden plik nie zawiera naszych kluczy API ani klucza serwera. Surowe odpowiedzi i oceny BFCL V4 oraz dane z grudniowych przebiegów, razem z dziennikami pośrednika, trzymamy osobno w tym samym układzie. Wszystko udostępniamy na prośbę.
+W pakiecie są surowe rozmowy τ²-bench wszystkich modeli i agenta kontrolnego, także kopia sprzed dokończenia, surowe odpowiedzi BFCL, wyniki agent007, logi serwera vLLM i skróty wag, kod agent007 z pełną historią, wersje `tau2-bench` i kodu BFCL oraz skrypt niezależnego audytu. Przed spakowaniem sprawdziliśmy, że żaden plik nie zawiera naszych kluczy API ani klucza serwera. Surowe odpowiedzi i oceny BFCL V4 oraz dane z grudniowych przebiegów, razem z dziennikami pośrednika, trzymamy osobno w tym samym układzie. Wszystko udostępniamy na prośbę. Wyniki z listy Liquid, zadanie po zadaniu, są w [portalu ewaluacji](https://portal.fabryka.ai/).
 
 [^vllm]: Kwon W., Li Z., Zhuang S., Sheng Y., Zheng L., Yu C. H. i in. (2023). *Efficient Memory Management for Large Language Model Serving with PagedAttention*. SOSP '23, s. 611–626. [doi:10.1145/3600006.3613165](https://doi.org/10.1145/3600006.3613165)
 [^vllmtools]: vLLM. *Tool Calling*, dokumentacja. [docs.vllm.ai/en/latest/features/tool_calling.html](https://docs.vllm.ai/en/latest/features/tool_calling.html)
