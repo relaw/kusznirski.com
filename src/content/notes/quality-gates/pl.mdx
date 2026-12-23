@@ -30,7 +30,7 @@ Każde z tych ogniw ma ustawienia domyślne i każde potrafi się zepsuć bez je
 
 > Błąd w potoku pomiarowym nie pojawia się w tabeli jako błąd. Pojawia się jako wynik modelu.
 
-To nie jest kłopot jednego zespołu. Zhu i współautorzy pokazali, że τ-bench liczył pustą odpowiedź jako sukces, a wady zadań i oceniania potrafią zmienić wynik nawet o 100% względnie[^abc]. Liu pokazał, że w tabeli HAL dla τ-bench airline około połowy rozmów agenta ogólnego przeznaczenia nikt nie ocenił i weszły do tabeli jako porażki. W HAL i τ²-bench znalazł też podwójnie liczony koszt[^silent]. Zespół SWE-bench Verified odrzucił 68,3% z 1699 sprawdzonych zadań, między innymi za testy, które odrzucały poprawne rozwiązania[^swev]. Kapoor i współautorzy zwracają uwagę na brak prostych punktów odniesienia i słabą powtarzalność wyników agentów[^kapoor][^hal].
+To nie jest kłopot jednego zespołu. Zhu i współautorzy pokazali, że τ-bench liczył pustą odpowiedź jako sukces, a wady zadań i oceniania potrafią zmienić wynik względnie nawet o 100%[^abc]. Liu pokazał, że w tabeli HAL dla τ-bench airline około połowy rozmów agenta ogólnego przeznaczenia nikt nie ocenił i weszły do tabeli jako porażki. W HAL i τ²-bench znalazł też podwójnie liczony koszt[^silent]. Zespół SWE-bench Verified odrzucił 68,3% z 1699 sprawdzonych zadań, między innymi za testy, które odrzucały poprawne rozwiązania[^swev]. Kapoor i współautorzy zwracają uwagę na brak prostych punktów odniesienia i słabą powtarzalność wyników agentów[^kapoor][^hal].
 
 <Figure caption="Gdzie siedziały 23 błędy. Rozmowa przechodzi przez ogniwa od góry do dołu, numery odpowiadają rozdziałom o błędach. Poza ogniwami rozmowy są jeszcze zbiór zadań oraz nasza nakładka z audytem. W wierszu „model” nie ma żadnego.">
 <Pipeline
@@ -74,18 +74,18 @@ W listopadzie liczyliśmy τ²-bench i BFCL. W grudniu doszła lista zestawów, 
 | Bielik 11B v3.1 Instruct | 11 mld | BF16, w kontroli FP8 | vLLM 0.32.0 |
 | LFM3-1.7B | 1,73 mld | BF16 | vLLM 0.34.0 |
 
-**Bielik 11B v3.1 i v3.2** powstały z v3 przez dalsze uczenie na 500 mld tokenów, dostrajanie na 26 mln przykładów i uczenie ze wzmocnieniem w 14 środowiskach[^card32]. Raport v3 opisuje nagrodę za użycie narzędzi, która sprawdza wywołania i ich argumenty[^bielik3], a raport v2 architekturę 11B powiększoną przez dokładanie warstw[^bielik2]. Karty każą wywoływać narzędzia w formacie `<tool_call>{...}</tool_call>` i czytać je parserem z repozytorium bielik-tools[^card31][^card32]. Raport v3.2 podaje też wyniki BFCL i τ²-bench, ale innym protokołem niż nasz, z jedną próbą na zadanie i klientem Gemma-4-31B[^bielik32].
+**Bielik 11B v3.1 i v3.2** powstały z v3 przez dalsze uczenie na 500 mld tokenów, dostrajanie na 26 mln przykładów i uczenie ze wzmocnieniem w 14 środowiskach[^card31][^card32]. Raport v3 opisuje nagrodę za użycie narzędzi, która sprawdza wywołania i ich argumenty[^bielik3], a raport v2 architekturę 11B powiększoną przez dokładanie warstw[^bielik2]. Karty każą wywoływać narzędzia w formacie `<tool_call>{...}</tool_call>` i czytać je parserem z repozytorium bielik-tools[^card31][^card32]. Raport v3.2 podaje też wyniki BFCL i τ²-bench, ale innym protokołem niż nasz, z jedną próbą na zadanie i klientem Gemma-4-31B[^bielik32].
 
 **LFM3-1.7B** to hybryda Liquid AI z 24 warstwami, z czego 13 konwolucyjnych, 5 z uwagą w oknie i 6 z pełną uwagą, z kontekstem 256 tys. tokenów[^lfm3card]. Poprzednią generację opisuje raport LFM2[^lfm2].
 
-Uruchamiamy kod autorów każdego benchmarku albo jego wierną wersję na Inspect AI[^inspect], a nie własne pomysły na ocenę. τ²-bench i BFCL prowadzi nasza nakładka agent007, która pobiera kod w przypiętej wersji, stawia serwer, uruchamia przebieg, czyta surowe rozmowy i liczy wynik dwa razy, własną metodą i metodą autorów. Od połowy grudnia między klientem a serwerem stoi dodatkowo nasz pośrednik, który zapisuje każde zapytanie, dokłada jawne ustawienia losowania i podnosi alarm, gdy klient porzuci odpowiedź.
+Uruchamiamy kod autorów każdego benchmarku albo jego wierną wersję na Inspect AI[^inspect], a nie własne pomysły na ocenę. τ²-bench i BFCL prowadzi nasza nakładka agent007, która pobiera kod w przypiętej wersji, stawia serwer, uruchamia przebieg, czyta surowe rozmowy i liczy wynik dwa razy, własną metodą i metodą autorów. W grudniu między klientem a serwerem stanął dodatkowo nasz pośrednik, który zapisuje każde zapytanie, dokłada jawne ustawienia losowania i podnosi alarm, gdy klient porzuci odpowiedź.
 
 | Ustawienie τ²-bench | Wartość |
 |---|---|
 | kod | `tau2-bench` 1.0.1, commit `fc0055d` |
 | próby | 4 na zadanie, seed 300 |
 | symulowany klient | `gpt-5.2-2025-12-11`, `reasoning_effort` low, jak w tabeli autorów |
-| temperatura agenta | 0 dla wszystkich modeli, choć karta Bielika zaleca 0,3 |
+| temperatura agenta | 0 dla wszystkich modeli, choć karty i pliki obu Bielików ustawiają 0,3 |
 | pozostałe losowanie | z pliku modelu, bo tak uzupełniał je serwer, u LFM3 z karą za powtórzenia 1,1 |
 | limity rozmowy | 200 kroków, przerwanie po 10 błędach narzędzi |
 | ponawianie rozmów | wyłączone, `--max-retries 0` (błąd 3) |
@@ -118,9 +118,9 @@ Każdy model miał jedną kartę na serwer, poza Bielikiem v3.1 w FP8 w BFCL V3,
 
 ## Jak liczymy niepewność
 
-Wynik na 50 zadaniach to próbka, a nie prawda o modelu. Na innych 50 zadaniach tej samej trudności ten sam model dostałby trochę inny wynik. Przedział ufności mówi, jak duży może być ten rozrzut. Przy pass^1 podajemy 95-procentowy przedział Wilsona[^wilson]. Bielik v3.1 ma w airline 26%, a przedział od 15,9 do 39,6%. Przedział liczony tą metodą obejmuje prawdziwą skuteczność modelu mniej więcej w 95 na 100 takich pomiarów. Z wynikiem 26% zgodna jest więc zarówno skuteczność rzędu 16%, jak i 40%.
+Wynik na 50 zadaniach to próbka, a nie prawda o modelu. Na innych 50 zadaniach tej samej trudności ten sam model dostałby trochę inny wynik. Przedział ufności mówi, jaka prawdziwa skuteczność modelu jest zgodna z jednym takim pomiarem. Przy pass^1 podajemy 95-procentowy przedział Wilsona[^wilson]. Bielik v3.1 ma w airline 26%, a przedział od 15,9 do 39,6%. Przedział liczony tą metodą obejmuje prawdziwą skuteczność modelu mniej więcej w 95 na 100 takich pomiarów. Z wynikiem 26% zgodna jest więc zarówno skuteczność rzędu 16%, jak i 40%.
 
-Przedział liczymy po zadaniach, a nie po próbach. Cztery próby jednego zadania nie są niezależne, bo model zwykle oblewa trudne zadanie w każdej z nich. Policzone osobno udają cztery razy więcej danych, niż zebraliśmy, i dają za wąski przedział[^miller]. Rysunek poniżej pozwala to sprawdzić samemu.
+Przedział liczymy po zadaniach, a nie po próbach. Cztery próby jednego zadania nie są niezależne, bo model zwykle oblewa trudne zadanie w każdej z nich. Policzone osobno udają cztery razy więcej danych, niż zebraliśmy, i dają za wąski przedział[^miller]. Wynik zadania to ułamek zaliczonych prób, a nie zero albo jedynka. Wzór Wilsona z liczbą zadań traktuje go jak odsetek, przez co przedział wychodzi raczej za szeroki niż za wąski, bo wynik między 0 a 1 ma przy tej samej średniej rozrzut co najwyżej taki jak same zera i jedynki. Rysunek poniżej pozwala to sprawdzić samemu.
 
 <Figure caption="Przedział Wilsona dla pass^1 i co się z nim dzieje, gdy policzyć próby zamiast zadań. Kropka to zmierzony wynik, prostokąt to przedział, kreski to wyniki tego samego modelu na nowych zestawach zadań. Kreska poza przedziałem zmienia kolor.">
 <Uncertainty
@@ -132,9 +132,9 @@ Przedział liczymy po zadaniach, a nie po próbach. Cztery próby jednego zadani
 />
 </Figure>
 
-Modele porównujemy parami, na tych samych zadaniach, co mocno zmniejsza wariancję wobec odejmowania dwóch średnich. Stosujemy dwa testy. Pierwszy to różnica średnich wyników zadań z przedziałem i wartością p, zapisywana jako +62,0 pp [+51,0; +72,0]. Drugi to test znaków[^sign], który liczy tylko zadania wygrane i przegrane przez model A, nic nie zakładając o rozkładzie. Wynik nazywamy mocnym, gdy oba dają p &lt; 0,05, a gdy się rozjeżdżają, piszemy o tym. W BFCL dwa przebiegi tego samego modelu porównujemy testem McNemara[^mcnemar].
+Modele porównujemy parami, na tych samych zadaniach, co mocno zmniejsza wariancję wobec odejmowania dwóch średnich. Stosujemy dwa testy. Pierwszy to różnica średnich wyników zadań. Jej przedział liczymy metodą bootstrap, a wartość p testem permutacyjnym, który zmienia znaki różnic. Zapisujemy ją jak +62,0 pp [+51,0; +72,0], czyli różnicę LFM3 i Bielika v3.2 w airline. Drugi to test znaków[^sign], który liczy tylko zadania wygrane i przegrane przez model A, nic nie zakładając o rozkładzie. Wynik nazywamy mocnym, gdy oba dają p &lt; 0,05, a gdy się rozjeżdżają, piszemy o tym. W BFCL dwa przebiegi tego samego modelu porównujemy testem McNemara[^mcnemar].
 
-Przedział opisuje tylko dobór zadań. Drugie źródło rozrzutu to sam przebieg. Bielik v3.2 przy temperaturze 0,6 z rozumowaniem dostał na tych samych 198 pytaniach GPQA Diamond w czterech przebiegach 53,5%, 55,6%, 50,5% i 52,5%. Odchylenie standardowe to 2,1 pp, a bez rozumowania, przy tej samej temperaturze, 1,8 pp. Temperatura 0 nie daje gwarancji powtórzenia, bo serwer pod obciążeniem nie odtwarza generacji. Powtórka SciCode na nowej, tak samo ustawionej maszynie, choć z dłuższym limitem klienta, zaliczyła 33 kroki z 288 zamiast 41, czyli 11,5% wobec 14,2%. Pięć kroków różnicy to zwykła zmienność, a trzy to pętle w dwóch problemach, które w powtórce przepełniły kontekst kolejnych kroków. Różnicy mniejszej niż 2 do 3 pp jeden przebieg więc nie rozstrzyga, nawet na tych samych zadaniach.
+Przedział opisuje tylko dobór zadań. Drugie źródło rozrzutu to sam przebieg. Bielik v3.2 przy temperaturze 0,6 z rozumowaniem dostał na tych samych 198 pytaniach GPQA Diamond w czterech przebiegach 53,5%, 55,6%, 50,5% i 52,5%. Odchylenie standardowe to 2,1 pp, a bez rozumowania, przy tej samej temperaturze, 1,8 pp. Temperatura 0 nie daje gwarancji powtórzenia, bo serwer pod obciążeniem nie odtwarza generacji. Powtórka SciCode na nowej, tak samo ustawionej maszynie, choć z dłuższym limitem klienta, zaliczyła 33 kroki z 288 zamiast 41, czyli 11,5% wobec 14,2%. Pięć kroków różnicy to zwykła zmienność, a trzy to pętle w dwóch problemach, które w powtórce przepełniły kontekst kolejnych kroków. Cztery przebiegi to mało na dokładny szacunek szumu, ale rząd wielkości widać. Różnicy mniejszej niż 2 do 3 pp jeden przebieg nie rozstrzyga, nawet na tych samych zadaniach.
 
 Obok każdego wyniku τ²-bench stoi **agent kontrolny**, który nic nie robi. Od razu przekazuje rozmowę konsultantowi i niczego nie zmienia w bazie. Zadanie, które zalicza taki agent, nie sprawdza żadnej umiejętności.
 
@@ -142,7 +142,7 @@ Obok każdego wyniku τ²-bench stoi **agent kontrolny**, który nic nie robi. O
 
 Bramka jakości to sprawdzenie zapisane w kodzie potoku. Sprawdza jedną rzecz, która może zepsuć pomiar, na przykład że serwer nie ucina odpowiedzi przed końcem kontekstu. Działa sama przed przebiegiem, w trakcie albo po nim, bez człowieka, który musiałby o niej pamiętać. I ma skutek, bo zatrzymuje przebieg, odmawia porównania albo przypina do wyniku alarm, który trafia do tabeli razem z liczbą.
 
-Bramka nie zastępuje audytu. Sprawia jednak, że błąd raz znaleziony w audycie przy następnym przebiegu wyłapie się sam.
+Bramka nie zastępuje audytu. Sprawia jednak, że błąd raz znaleziony w audycie przy następnym przebiegu wyłapie kod, a nie człowiek.
 
 | Ogniwo | Co może się zepsuć | Bramka |
 |---|---|---|
@@ -176,7 +176,7 @@ Z bramkami pracujemy według siedmiu zasad.
 
 ## Dwanaście błędów z listopada
 
-Pierwsze dwanaście błędów znaleźliśmy w τ²-bench i BFCL, w kolejności, w jakiej je znaleźliśmy. Przy każdym stoi jego wpływ na wynik i bramka, która z niego powstała, a gdy jej nie ma, piszemy to wprost.
+Pierwsze dwanaście błędów znaleźliśmy w τ²-bench i BFCL. Opisujemy je w kolejności, w jakiej wychodziły. Przy każdym stoi jego wpływ na wynik i bramka, która z niego powstała, a gdy jej nie ma, piszemy to wprost.
 
 ### 1. Część zadań zalicza agent, który nic nie robi
 
@@ -294,7 +294,7 @@ To błąd 3 w nowym miejscu. Kod oceny EnterpriseOps-Gym powtarza zadanie do pi�
 
 ### 15. Ucięcia znowu liczone po powodzie końca
 
-To błąd 9 w nowym miejscu, i to dwa razy. Licznik ucięć w kategorii pamięci BFCL i w ocenie AutomationBench znowu patrzył tylko na `finish_reason`. Harness AutomationBench zapisuje powód końca w innym polu, więc licznik nie widział 19 zadań z uciętą odpowiedzią. Oba przypadki wyłapały niezależne audyty, zanim wynik trafił do raportu.
+To błąd 9 w nowym miejscu, i to dwa razy. Licznik ucięć w kategorii pamięci BFCL i w ocenie AutomationBench znowu patrzył tylko na `finish_reason`. Kod AutomationBench zapisuje powód końca w innym polu, więc licznik nie widział 19 zadań z uciętą odpowiedzią. Oba przypadki wyłapały niezależne audyty, zanim wynik trafił do raportu.
 
 **Bramka.** Ucięcia liczy jedna wspólna funkcja, po liczbie tokenów, a test z mutacją sprawdza, że zepsuta funkcja oblewa.
 
@@ -314,7 +314,7 @@ AA-Omniscience daje punkt za poprawną odpowiedź, zero za odmowę i punkt ujemn
 
 Karta LFM3 podaje dla ToolSandbox 1024 tokeny na turę. Gdy ten limit obejmuje też rozumowanie, LFM3 w 48 z 200 scenariuszy co najmniej raz zużywa limit na rozumowanie, zanim skończy odpowiedź. Kod benchmarku przyjmuje taką turę bez słowa. Wynik spada z 82,26 do 68,38. Na Bielika ten limit nie wpływał, bo v3.1 nie przekraczał 463 tokenów na turę, a v3.2 doszedł do niego w 3 turach, co zmienia jego wynik o ułamek punktu.
 
-**Poprawka.** Profil modelu z rozumowaniem ma 8192 tokeny na turę. Bramki, która sama oznaczy turę zjedzoną przez rozumowanie, jeszcze nie ma i to jest otwarta luka.
+**Poprawka.** Profil modelu z rozumowaniem ma 8192 tokeny na turę. Bramki, która sama oznaczy turę zużytą w całości na rozumowanie, jeszcze nie ma i to jest otwarta luka.
 
 ### 19. Kod benchmarku gubi ustawienia
 
@@ -324,7 +324,7 @@ Kod Claw-Eval nie wysyłał top_p z profilu, a jego biblioteka miała na sztywno
 
 ### 20. Serwer gubi rozumowanie z historii
 
-vLLM 0.34 pomija rozumowanie odesłane w historii rozmowy pod nazwą pola, której używają kody AutomationBench, EnterpriseOps-Gym i Claw-Eval. LFM3 widział przez to w kolejnych krokach puste myśli. Po poprawce AutomationBench zmienił się z 20,00 na 23,33, a EnterpriseOps-Gym z 25,47 na 26,13, oba w granicach szumu. Oba wyniki EnterpriseOps-Gym pochodzą jeszcze z przebiegów z powtórkami opisanymi przy błędzie 14. Bielika liczonego bez rozumowania to nie dotyczyło.
+vLLM 0.34 pomija rozumowanie odesłane w historii rozmowy pod nazwą pola, której używają kody AutomationBench, EnterpriseOps-Gym i Claw-Eval. LFM3 widział przez to w kolejnych krokach puste myśli. Po poprawce wynik AutomationBench zmienił się z 20,00 na 23,33, a EnterpriseOps-Gym z 25,47 na 26,13, oba w granicach szumu. Oba wyniki EnterpriseOps-Gym pochodzą jeszcze z przebiegów z powtórkami opisanymi przy błędzie 14. Bielika liczonego bez rozumowania to nie dotyczyło.
 
 **Poprawka.** Rozumowanie wraca do historii pod nazwą pola, którą serwer czyta. Bramki, która porównałaby historię wysłaną przez klienta z promptem serwera w każdej turze, jeszcze nie ma. To ta sama luka co w błędzie 6.
 
@@ -536,13 +536,13 @@ Błąd modelu liczymy jako porażkę, przedziały Wilsona po zadaniach.
 </div>
 
 
-LFM3-1.7B wygrywa z oboma Bielikami w każdej domenie, o 9 do 92 punktów procentowych. Wszystkie różnice są istotne, p &lt; 0,001 (w retail w teście znaków). LFM3 szedł przy tym z karą za powtórzenia z pliku modelu, a Bieliki bez niej, co opisujemy w ograniczeniach. Zadania rozwiązane we wszystkich czterech próbach (pass^4) pokazują to samo dobitniej. LFM3 robi to w ponad połowie zadań retail i airline oraz w 99,1% telecom, a Bieliki najwyżej w 9,6%.
+LFM3-1.7B wygrywa z oboma Bielikami w każdej domenie, o 9 do 92 punktów procentowych. Wszystkie różnice są istotne, p &lt; 0,001. W retail opieramy to na samym teście znaków, bo LFM3 nie dostawał daty w szablonie, Bieliki dostawały, i agent007 odmawia tam porównania średnich. LFM3 szedł przy tym z karą za powtórzenia z pliku modelu, a Bieliki bez niej, co opisujemy w ograniczeniach. Zadania rozwiązane we wszystkich czterech próbach (pass^4) pokazują to samo dobitniej. LFM3 robi to w ponad połowie zadań retail i airline oraz w 99,1% telecom, a Bieliki najwyżej w 9,6%.
 
 > W telecom LFM3-1.7B nie przegrywa z żadnym Bielikiem w ani jednym zadaniu, a w airline nie przegrywa z v3.2.
 
 ### Bielik v3.2 wobec v3.1
 
-Oba Bieliki szły na kartach A100 tego samego typu, choć na różnych instancjach, z tymi samymi argumentami serwera, datami, seedami i klientem. Różnił się limit czasu odpowiedzi, 600 sekund w głównym przebiegu v3.2 i 4 godziny w v3.1. Mimo tej różnicy agent007 dopuszcza porównanie we wszystkich domenach.
+Oba Bieliki szły na kartach A100 tego samego typu, choć na różnych instancjach, z tymi samymi argumentami serwera, datami, seedami i klientem. Różnił się limit czasu odpowiedzi, 600 sekund w głównym przebiegu v3.2 i 4 godziny w v3.1. Limitu czasu klienta bramka porównania nie sprawdza, więc agent007 dopuszcza porównanie we wszystkich domenach.
 
 <Figure caption="pass^1 od Bielika v3.1 do v3.2. Ciągła linia to różnica istotna w obu testach, przerywana nieistotna.">
 <svg class="slope" data-play viewBox="0 0 640 300" role="img" aria-label="Wykres nachylenia pass^1 od Bielika v3.1 do v3.2. Retail rośnie z 14,9 do 34,6%, airline spada z 26,0 do 12,0%, telecom z 20,4 do 7,7%, banking zmienia się nieistotnie z 1,8 do 3,4%.">
@@ -563,7 +563,7 @@ Oba Bieliki szły na kartach A100 tego samego typu, choć na różnych instancja
 | telecom | −12,7 pp [−19,7; −6,1] | &lt; 0,001 | 15 / 33 | 0,013 |
 | banking | +1,5 pp [−0,3; +3,6] | 0,19 | 6 / 2 | 0,29 |
 
-Nowsza wersja jest istotnie lepsza w retail i istotnie gorsza w airline i telecom. W banking obie są poniżej 4% i różnicy nie widać.
+Nowsza wersja jest istotnie lepsza w retail i istotnie gorsza w airline i telecom. W banking obie są poniżej 4% i różnicy nie widać. Różnice liczymy z wartości niezaokrąglonych, stąd +1,5 pp w banking przy 3,4% i 1,8% w tabeli. Poprawki na wiele porównań nie stosujemy, więc p = 0,013 w teście znaków dla telecom traktujemy ostrożnie.
 
 ### BFCL V4
 
@@ -586,13 +586,13 @@ Pojedyncze wywołania nie różnicują modeli, w non_live dzieli je 2,2 pp. Rozm
 
 ### Lista Liquid
 
-Na liście zestawów z raportu LFM3, gdy Bielik idzie przy temperaturze 0, a LFM3 w ustawieniach opisanych wyżej, Bielik traci do LFM3 ponad 20 punktów w 14 z 18 wierszy. Te wyniki, z 95-procentowym przedziałem ufności i oceną pojedynczych zadań, pokazuje publiczny [portal ewaluacji Fabryki AI](https://portal.fabryka.ai/).
+Na liście zestawów z raportu LFM3, gdy Bielik idzie przy temperaturze 0, a LFM3 w ustawieniach opisanych wyżej, Bielik traci do LFM3 ponad 20 punktów w 14 z 18 wierszy, w których ma wynik. Dla Bielika bierzemy wyższy wynik z v3.1 i v3.2, a dla LFM3 liczbę podaną przez Liquid AI. Te wyniki, z 95-procentowym przedziałem ufności i oceną pojedynczych zadań, pokazuje publiczny [portal ewaluacji Fabryki AI](https://portal.fabryka.ai/).
 
-Ustawienia Liquid AI, czyli temperatura 0,6 z rozumowaniem, podnoszą Bielika v3.2, ale luki nie zamykają. W LiveCodeBench v6, na próbie 200 zadań, ma 65,7 wobec 73,3 u LFM3, w GPQA Diamond średnio z czterech przebiegów 53,0 wobec 63,6, a w IFBench 35,7 wobec 75,7. Portal pokazuje te wyniki w osobnej kolumnie. W GPQA Diamond jest tam jeden z czterech przebiegów, z wynikiem 50,5.
+Ustawienia Liquid AI, czyli temperatura 0,6 z rozumowaniem, podnoszą Bielika v3.2, ale luki nie zamykają. W LiveCodeBench v6 ma 65,7 wobec 73,3 u LFM3. Obie liczby to szacunek dla całego zestawu z próby warstwowej, u Bielika z 200 zadań, na których surowy wynik to 66,0. W GPQA Diamond ma średnio z czterech przebiegów 53,0 wobec 63,6, a w IFBench 35,7 wobec 75,7. Portal pokazuje te wyniki w osobnej kolumnie. W GPQA Diamond jest tam jeden z czterech przebiegów, z wynikiem 50,5.
 
 ## Ile to kosztowało i na czym
 
-Cały pomiar od 16 listopada do 14 grudnia kosztował co najmniej 528 dolarów. Nie ma w tym kilku pozycji z grudnia, które nie są jeszcze rozliczone, między innymi powtórki SciCode.
+Cały pomiar od 16 listopada do 14 grudnia kosztował około 528 dolarów. Nie ma w tym kilku pozycji z grudnia, które nie są jeszcze rozliczone, między innymi powtórki SciCode, więc pełna kwota będzie wyższa.
 
 | Pozycja | Koszt |
 |---|---:|
@@ -604,11 +604,11 @@ Cały pomiar od 16 listopada do 14 grudnia kosztował co najmniej 528 dolarów. 
 
 Ceny kart są bez podatku. H100 i H200 pracowały razem ponad 60 godzin. Z listopadowej kwoty sam klient w końcowych przebiegach τ²-bench z 26–29 listopada kosztował według zapisów co najmniej 144 $, a pełny przebieg v3.1 we wszystkich domenach 66,5 $, z czego telecom 35 $.
 
-Grudniowe karty dostawca mógł w każdej chwili odebrać i raz to zrobił. Zerwane połączenie zostawiło w HLE 30 odpowiedzi z błędem HTTP 502. Bramka uznała je za błędy infrastruktury, a nie modelu, i policzyliśmy je ponownie. Pieniądze traciły też przestoje. Raz karta A100 stała bezczynnie 7,7 godziny, bo padł skrypt, który miał ją wyłączyć, a raz H100 kilka godzin po końcu przebiegu, bo skrypt czekający na kolejkę nie rozpoznał jej końca. Po pierwszym razie bezczynną kartę wyłącza osobny strażnik, a po drugim skrypt rozpoznaje wpis o końcu kolejki.
+Grudniowe karty dostawca mógł w każdej chwili odebrać i raz to zrobił. Zerwane połączenie zostawiło w HLE 30 odpowiedzi z błędem HTTP 502. Bramka uznała je za błędy infrastruktury, a nie modelu, i policzyliśmy je ponownie. Pieniądze zjadały też przestoje. Raz karta A100 stała bezczynnie 7,7 godziny, bo padł skrypt, który miał ją wyłączyć, a raz H100 kilka godzin po końcu przebiegu, bo skrypt czekający na kolejkę nie rozpoznał jej końca. Po pierwszym razie bezczynną kartę wyłącza osobny strażnik, a po drugim skrypt rozpoznaje wpis o końcu kolejki.
 
 ## Czego ten pomiar nie mówi
 
-1. **Temperatura 0 w τ²-bench.** Wszystkie modele szły w τ²-bench przy temperaturze 0, choć karta Bielika zaleca 0,3. Na liście Liquid ustawienia z rozumowaniem podnoszą Bielika v3.2 w części zestawów nawet o 37 pp, a w τ²-bench tego nie sprawdzaliśmy. Część porażek v3.2 z pętlami może więc zależeć od temperatury.
+1. **Temperatura 0 w τ²-bench.** Wszystkie modele szły w τ²-bench przy temperaturze 0, choć karty i pliki obu Bielików ustawiają 0,3. Na liście Liquid ustawienia z rozumowaniem podnoszą Bielika v3.2 w części zestawów nawet o 37 pp, a w τ²-bench tego nie sprawdzaliśmy. Część porażek v3.2 z pętlami może więc zależeć od temperatury.
 2. **Różne losowanie w τ²-bench.** Serwer uzupełniał zapytania LFM3 ustawieniami z pliku modelu, w tym karą za powtórzenia 1,1, którą twórcy LFM3 zalecają do pracy z narzędziami. Plik Bielika takiej kary nie ma, a τ²-bench z równymi ustawieniami nie powtarzaliśmy. W rozmowach wieloturowych BFCL V4 LFM3 ma 61,9% bez kary i 63,6% w przebiegu z karą, w którym zmieniły się też limit i temperatura. Kara nie tłumaczy więc jego przewagi w BFCL V4, ale w τ²-bench tego nie zmierzyliśmy.
 3. **FP8 tylko w jednej domenie.** Bielik v3.1 w FP8 miał w airline 27,5% wobec 26,0% w BF16, bez istotnej różnicy (p = 0,78). Innych domen w FP8 nie liczyliśmy, a w BFCL V3 FP8 pochodzi z innego serwera.
 4. **LFM3 bez daty w argumentach.** LFM3 szedł w τ²-bench bez argumentów daty i na nowszym vLLM 0.34.0. To, że data nie tłumaczy jego przewagi, wnioskujemy z wielkości różnic, a nie z pomiaru.
@@ -617,7 +617,7 @@ Grudniowe karty dostawca mógł w każdej chwili odebrać i raz to zrobił. Zerw
 7. **Wersja benchmarku.** Wyniki dotyczą τ²-bench 1.0.1 i nie są porównywalne z 2.0.0[^repo].
 8. **Jedna próba kontrolnego.** Modele miały po cztery.
 9. **BFCL V4 bez wyszukiwania.** Bez tej kategorii nie ma wyniku łącznego, więc 71,39 podawanego przez Liquid AI dla LFM3 nie da się zestawić z naszymi liczbami.
-10. **Błędy bez bramki.** Zgodność promptu serwera z historią rozmowy w każdej turze (błędy 6 i 20) i turę zjedzoną przez rozumowanie (błąd 18) sprawdzamy na razie ręcznie. Pomoc symulowanego klienta (błąd 12) i wpływ obciążenia serwera (błąd 21) podajemy przy wyniku, ale żadna bramka ich nie zatrzymuje. Błędy audytora (błąd 10) i nadpisanie plików ocen (błąd 23) zatrzymuje na razie zasada pracy, a nie kod.
+10. **Błędy bez bramki.** Zgodność promptu serwera z historią rozmowy w każdej turze (błędy 6 i 20) i turę zużytą w całości na rozumowanie (błąd 18) sprawdzamy na razie ręcznie. Pomoc symulowanego klienta (błąd 12) i wpływ obciążenia serwera (błąd 21) podajemy przy wyniku, ale żadna bramka ich nie zatrzymuje. Błędy audytora (błąd 10) i nadpisanie plików ocen (błąd 23) zatrzymuje na razie zasada pracy, a nie kod.
 11. **Nasz kod.** Liczby porównujemy z kodem autorów i z niezależnym skryptem, ale błąd wspólny dla obu jest możliwy.
 
 ## Pomiar jak w laboratorium
@@ -694,7 +694,7 @@ Pakiet dowodów do pomiarów z 16–29 listopada ma około 208 MB i 1547 plików
 
 W pakiecie są surowe rozmowy τ²-bench wszystkich modeli i agenta kontrolnego, także kopia sprzed dokończenia, surowe odpowiedzi BFCL, wyniki agent007, logi serwera vLLM i skróty wag, kod agent007 z pełną historią, wersje `tau2-bench` i kodu BFCL oraz skrypt niezależnego audytu. Przed spakowaniem sprawdziliśmy, że żaden plik nie zawiera naszych kluczy API ani klucza serwera. Surowe odpowiedzi i oceny BFCL V4 oraz dane z grudniowych przebiegów, razem z dziennikami pośrednika, trzymamy osobno w tym samym układzie. Wszystko udostępniamy na prośbę. Oceny pojedynczych zadań z listy Liquid pokazuje [portal ewaluacji](https://portal.fabryka.ai/).
 
-[^vllm]: Kwon W., Li Z., Zhuang S., Sheng Y., Zheng L., Yu C. H. i in. (2023). *Efficient Memory Management for Large Language Model Serving with PagedAttention*. SOSP '23, s. 611–626. [doi:10.1145/3600006.3613165](https://doi.org/10.1145/3600006.3613165)
+[^vllm]: Kwon W., Li Z., Zhuang S., Sheng Y., Zheng L., Yu C. H. i in. (2023). *Efficient Memory Management for Large Language Model Serving with PagedAttention*. SOSP ’23, s. 611–626. [doi:10.1145/3600006.3613165](https://doi.org/10.1145/3600006.3613165)
 [^vllmtools]: vLLM. *Tool Calling*, dokumentacja. [docs.vllm.ai/en/latest/features/tool_calling.html](https://docs.vllm.ai/en/latest/features/tool_calling.html)
 [^card32]: SpeakLeash. *Bielik-11B-v3.2-Instruct*, karta modelu, licencja Apache 2.0. [huggingface.co/speakleash/Bielik-11B-v3.2-Instruct](https://huggingface.co/speakleash/Bielik-11B-v3.2-Instruct)
 [^abc]: Zhu Y., Jin T., Pruksachatkun Y., Zhang A., Liu S., Cui S. i in. (2025). *Establishing Best Practices for Building Rigorous Agentic Benchmarks*. Preprint. [arXiv:2507.02825](https://arxiv.org/abs/2507.02825)
