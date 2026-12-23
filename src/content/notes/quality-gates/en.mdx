@@ -1,0 +1,740 @@
+---
+title: 'A score that is not the model’s score'
+description: 'An agentic benchmark measures the whole pipeline, not the model alone. Over a month of measuring Bielik 11B and LFM3-1.7B we found 23 errors in our pipeline that looked like a model’s score. Three came back in new code, and one of them is behind most of a 16-percentage-point difference on GPQA. We turned most of them into quality gates, checks in code that stop a bad run or flag the score on their own.'
+pubDate: 2026-11-29
+updatedDate: 2026-12-23
+no: 1
+---
+
+<Callout label="in short">
+
+- The score of an agentic benchmark is the score of the whole pipeline, from the server and the chat template to the tool-call parser, the HTTP client, the benchmark code, the simulated user and the code that computes the score. An error in any stage lands in the table as the model’s score.
+- Comparing two variants of one model makes sense only when the model alone changed between the measurements, while the battery, the code and the settings are held fixed, as in a laboratory. Without gates a difference in the table may come from the pipeline, and the team then fixes the wrong thing.
+- From November 16 to December 14 we found 23 such errors in eight places in the pipeline. None was an error of the model.
+- Three November errors came back in December in new code. The most dangerous is a client timeout that silently picks the shorter response. The GPQA run with this error gave Bielik v3.2 47.5%, the clean one 31.3%, and most of that difference is the effect of the error.
+- Wherever we can, we turn an error into a **quality gate**, a check in code that stops the run or flags the score before anyone uses it. We write a gate for the whole class of error, not for one file, because the same error comes back in a new library. Errors that have no gate yet we name plainly.
+- On the verified pipeline LFM3-1.7B beats both Bielik 11B models on τ²-bench in each of the four domains, though it ran with a repetition penalty from the model file that the Bielik models did not have.
+- Not every strange number is a pipeline error. Bielik v3.2 can send 762 tool calls in a single turn, guessing product identifiers, while the prompt, the parser and the environment all work correctly. That is model behavior.
+- The decoding method is part of the measurement too. At temperature 0 Bielik v3.2 falls into loops, and at 0.6 with reasoning it scores 37 pp higher on LiveCodeBench v6.
+- On the public [Fabryka AI evaluation portal](https://portal.fabryka.ai/) (in Polish) every published run of the Liquid list has a 95% confidence interval and a score for every item.
+
+</Callout>
+
+## A benchmark measures the pipeline, not the model
+
+In a benchmark of multiple-choice questions the model reads a question, answers, and code compares the answer with the key. There are few stages and each is easy to check.
+
+In an agentic benchmark one conversation passes through seven stages. The model server, vLLM[^vllm] in our case, builds the prompt from the chat template, the tool list and the history. The model generates a response. A parser extracts the tool calls from it. The parser is selected with a flag at server start[^vllmtools], and for Bielik the model cards name it[^card31][^card32]. The HTTP client waits for the response within its timeout. The benchmark code executes the tools and changes the state of the environment. The simulated user, which is another language model, replies to the agent. At the end the scoring code compares the state with the expected one.
+
+Each of these stages has default settings and each can break without a single error message.
+
+> An error in the measurement pipeline does not show up in the table as an error. It shows up as the model’s score.
+
+This is not one team’s problem. Zhu and co-authors showed that τ-bench counted an empty response as a success, and that flaws in tasks and scoring can change a score by up to 100% in relative terms[^abc]. Liu showed that in the HAL leaderboard for τ-bench airline about half of the conversations of a general-purpose agent were never scored and entered the leaderboard as failures. In HAL and τ²-bench he also found double-counted cost[^silent]. The SWE-bench Verified team rejected 68.3% of the 1,699 tasks it reviewed, among other reasons because tests rejected correct solutions[^swev]. Kapoor and co-authors point to the lack of simple baselines and the poor reproducibility of agent results[^kapoor][^hal].
+
+<Figure caption="Where the 23 errors sat. A conversation passes through the stages from top to bottom, and the numbers match the sections on the errors. Outside the conversation stages there are also the task set and our harness with its audit. The “model” row has none.">
+<Pipeline
+	total="23 errors in 8 places, 0 in the model"
+	stages={[
+		{ label: 'task set', errors: [1] },
+		{ label: 'chat template and server', errors: [5, 6, 7, 20, 21] },
+		{ label: 'model', errors: [], model: true },
+		{ label: 'tool-call parser', errors: [9] },
+		{ label: 'HTTP client', errors: [8, 13] },
+		{ label: 'benchmark code', errors: [3, 4, 14, 18, 19] },
+		{ label: 'simulated user', errors: [12] },
+		{ label: 'scoring code', errors: [2, 11, 16, 17] },
+		{ label: 'our harness and audit', errors: [10, 15, 22, 23] },
+	]}
+/>
+</Figure>
+
+## What we measured and on what
+
+**τ-bench** puts an agent in front of a simulated user in customer service[^tau1]. The agent has the company policy and tools to look up an order, change a flight or issue a refund. The user is played by another model, which knows its goal but not the policy. A task passes when the database after the conversation matches the expected one and the agent has given the user the required information.
+
+The authors introduced the **pass^k** metric, the share of tasks passed in all k trials. pass^1 is the ordinary success rate, and pass^4 says how often the agent solves the same task every time.
+
+**τ²-bench** adds the telecom domain with dual control[^tau2]. The user has their own phone and their own tools for checking the network, the SIM card and the settings. The agent cannot use them. It has to guide the user so that the user takes the right steps. In March 2026 the authors released the code as “τ³-bench 1.0.0”[^repo] with a new banking_knowledge domain, 97 tasks built on 698 documents[^tauk]. We ran version 1.0.1 (commit `fc0055d`), in which, according to the release notes, the leaderboard counts conversations that ended in an infrastructure error as failures[^repo]. According to the authors, results from version 2.0.0 of October 2026 should not be compared with 1.x.
+
+| Domain | Tasks | What the agent does |
+|---|---:|---|
+| retail | 114 | returns, exchanges and order changes in a store |
+| airline | 50 | bookings, changes and cancellations of flights |
+| telecom | 114 | guides the user through fixing their phone |
+| banking | 97 | answers and acts on the basis of the bank’s documents |
+
+**BFCL**, the Berkeley Function Calling Leaderboard, tests function calls[^bfcl] and grew out of the Gorilla project[^gorilla]. The code compares the syntax tree of a call with the expected one, that is the function name, the arguments and their types. The *irrelevance* categories test whether the model can call nothing when nothing fits. Version V3 added multi-turn conversations with a working system, and V4 added memory and web search. A model can call functions natively through the server (FC mode) or write them as text in a given format (prompt mode).
+
+In November we ran τ²-bench and BFCL. In December we added the list of benchmarks with which Liquid AI described LFM3 in its model card and technical report[^lfm3card][^lfm3tr], run for both Bielik models. It covers instruction following (IFEval[^ifeval], IFBench[^ifbench], IFStruct[^ifstruct], Multi-IF[^multiif]), knowledge and reasoning (GPQA Diamond[^gpqa], Humanity’s Last Exam[^hle], AA-Omniscience[^aaomni]), code (LiveCodeBench v6[^lcb], LiveCodeBench Pro[^lcbpro], SciCode[^scicode]) and agents (ToolSandbox[^toolsandbox], Claw-Eval[^claweval], EnterpriseOps-Gym[^eog], AutomationBench[^autobench]). We first calibrated each benchmark on LFM3, that is we checked whether our run reproduces the number from the card.
+
+| Model | Parameters | Precision | Server |
+|---|---:|---|---|
+| Bielik 11B v3.2 Instruct | 11B | BF16 | vLLM 0.32.0 |
+| Bielik 11B v3.1 Instruct | 11B | BF16, FP8 as a control | vLLM 0.32.0 |
+| LFM3-1.7B | 1.73B | BF16 | vLLM 0.34.0 |
+
+**Bielik 11B v3.1 and v3.2** were built from v3 by further training on 500B tokens, fine-tuning on 26M examples and reinforcement learning in 14 environments[^card31][^card32]. The v3 report describes a tool-use reward that checks the calls and their arguments[^bielik3], and the v2 report describes the 11B architecture, enlarged by adding layers[^bielik2]. The cards say to call tools in the `<tool_call>{...}</tool_call>` format and to read them with the parser from the bielik-tools repository[^card31][^card32]. The v3.2 report also gives BFCL and τ²-bench results, but under a different protocol from ours, with one trial per task and Gemma-4-31B as the simulated user[^bielik32].
+
+**LFM3-1.7B** is a Liquid AI hybrid with 24 layers, of which 13 are convolutional, 5 use windowed attention and 6 use full attention, with a context of 256K tokens[^lfm3card]. The previous generation is described in the LFM2 report[^lfm2].
+
+We run the code of each benchmark’s authors, or a faithful version of it on Inspect AI[^inspect], and not our own ideas about scoring. τ²-bench and BFCL are driven by our harness agent007, which fetches the code at a pinned version, starts the server, launches the run, reads the raw conversations and computes the score twice, by its own method and by the authors’ method. In December we also put our proxy between the client and the server. It records every request, adds explicit sampling settings and raises an alarm when the client abandons a response.
+
+| τ²-bench setting | Value |
+|---|---|
+| code | `tau2-bench` 1.0.1, commit `fc0055d` |
+| trials | 4 per task, seed 300 |
+| simulated user | `gpt-5.2-2025-12-11`, `reasoning_effort` low, as in the authors’ leaderboard |
+| agent temperature | 0 for all models, although the cards and model files of both Bielik models set 0.3 |
+| other sampling | from the model file, because that is how the server filled it in, for LFM3 with a repetition penalty of 1.1 |
+| conversation limits | 200 steps, termination after 10 tool errors |
+| conversation retries | off, `--max-retries 0` (error 3) |
+| date in the prompt | fixed per domain, and where the policy states one, the date from the policy |
+
+| BFCL V4 setting | Value |
+|---|---|
+| code | gorilla, revision `6ea5797` |
+| mode | FC, the server parses the calls itself |
+| scope | 20 categories, 4,906 tasks, without web search |
+| response limit | 4,096 tokens, as the authors use for open models[^bfclcode], set on the server because the OpenAI-compatible client does not send it |
+| context overflow | a failure, as the authors count it |
+| sampling | temperature 0.001, which the server raises to 0.01, the same neutral settings for all |
+| model mode | default for each, so LFM3 thinks before answering and Bielik does not |
+
+We keep the older BFCL V3 (commit `56d7a7c`, 11 categories, 3,491 tasks) only for the quantization comparison. Without web search, which needs a paid search engine, BFCL V4 has no overall score, so we do not report one.
+
+We ran the Liquid list in two settings. In the first both Bielik models ran at temperature 0, without reasoning, with a window of 32,768 tokens and the rule that a response truncated at the end of the window is a failure. In the second Bielik v3.2 ran in the Liquid AI settings, that is at temperature 0.6 with top_p 0.95 and with reasoning. LFM3 ran on this list in the settings from its card, except for IFEval, run at temperature 0, and the turn limit in ToolSandbox, raised to 8,192 tokens (error 18).
+
+| GPU | Memory | What it ran |
+|---|---:|---|
+| A100 SXM4 | 80 GB | τ²-bench for both Bielik models, BF16 and FP8 |
+| A100 PCIe | 80 GB | BFCL V4 for both Bielik models |
+| H100 | 80 GB | the Liquid list, LFM3 calibration, the SciCode rerun |
+| H200 | 141 GB | the temperature measurement and the run in the Liquid settings |
+| RTX 3090 | 24 GB | τ²-bench and BFCL for LFM3 |
+| 4 × RTX 3090 | 4 × 24 GB | Bielik v3.1 in FP8 for the BFCL V3 comparison |
+
+Each model had one GPU per server, except Bielik v3.1 in FP8 on BFCL V3, which ran on four. The December runs used machines that the provider can reclaim at any moment, which also left a mark in the data (see the section on cost).
+
+## How we compute uncertainty
+
+A score on 50 tasks is a sample, not the truth about the model. On another 50 tasks of the same difficulty the same model would get a slightly different score. A confidence interval says which true success rates are consistent with one such measurement. For pass^1 we report the 95% Wilson interval[^wilson]. Bielik v3.1 has 26% on airline, with an interval from 15.9 to 39.6%. An interval computed this way covers the model’s true success rate in about 95 of 100 such measurements. A score of 26% is therefore consistent with a success rate of around 16% as well as around 40%.
+
+We compute the interval over tasks, not over trials. Four trials of one task are not independent, because a model usually fails a hard task in every one of them. Counted separately they look like four times more data than we collected and give an interval that is too narrow[^miller]. A task’s score is the share of its trials that passed, not a zero or a one. Wilson’s formula with the number of tasks treats it as a proportion, which makes the interval too wide rather than too narrow, because at the same mean a score between 0 and 1 varies at most as much as zeros and ones do. The figure below lets you check this yourself.
+
+<Figure caption="The Wilson interval for pass^1 and what happens to it when trials are counted instead of tasks. The dot is the measured score, the rectangle is the interval, and the marks are scores of the same model on new task sets. A mark outside the interval changes color.">
+<Uncertainty
+	presets={[
+		{ label: 'airline, Bielik v3.1', score: 26.0, tasks: 50 },
+		{ label: 'airline, v3.1 in FP8', score: 27.5, tasks: 50 },
+		{ label: 'retail, LFM3-1.7B', score: 73.2, tasks: 114 },
+	]}
+/>
+</Figure>
+
+We compare models in pairs, on the same tasks, which greatly reduces the variance compared with subtracting two means. We use two tests. The first is the difference in mean task scores. Its interval comes from a bootstrap and its p-value from a permutation test that flips the signs of the differences. We write it as +62.0 pp [+51.0, +72.0], which is the difference between LFM3 and Bielik v3.2 on airline. The second is the sign test[^sign], which counts only the tasks model A won and lost, assuming nothing about the distribution. We call a result strong when both give p &lt; 0.05, and when they diverge we say so. In BFCL we compare two runs of the same model with McNemar’s test[^mcnemar].
+
+The interval describes only the choice of tasks. The second source of spread is the run itself. Bielik v3.2 at temperature 0.6 with reasoning scored 53.5%, 55.6%, 50.5% and 52.5% in four runs on the same 198 GPQA Diamond questions. The standard deviation is 2.1 pp, and without reasoning, at the same temperature, 1.8 pp. Temperature 0 does not guarantee a repeat, because a server under load does not reproduce a generation. A rerun of SciCode on a new machine configured the same way, though with a longer client timeout, passed 33 steps of 288 instead of 41, that is 11.5% against 14.2%. Five steps of the difference are ordinary variability, and three are loops in two problems that overflowed the context of later steps in the rerun. Four runs are too few for a precise estimate of the noise, but they show its order of magnitude. A single run does not settle a difference smaller than 2 to 3 pp, even on the same tasks.
+
+Next to every τ²-bench score stands a **control agent** that does nothing. It immediately transfers the conversation to a human agent and changes nothing in the database. A task that such an agent passes tests no skill.
+
+## What a quality gate is
+
+A quality gate is a check written into the pipeline code. It checks one thing that can spoil a measurement, for example that the server does not truncate a response before the end of the context. It runs on its own before the run, during it or after it, with no person who would have to remember it. And it has an effect, because it stops the run, refuses a comparison or attaches an alarm to the score, which goes into the table together with the number.
+
+A gate does not replace an audit. It does mean that an error found once in an audit is caught by code, not by a person, in the next run.
+
+| Stage | What can break | Gate |
+|---|---|---|
+| model weights | different files or a different revision than the authors’ | hashes of all files compared with the Hugging Face list and recorded |
+| template and tokenizer | the server builds a different prompt than the card | the server’s prompt compared token by token with the card’s template |
+| template arguments | no date, or a date from the server clock | arguments sent, recorded and checked on the server side |
+| sampling settings | the client does not send a field, the server takes it from the model file | the proxy adds explicit fields to every request and records them |
+| response limit | the server, the launch script or the benchmark code truncates the response | a request for a response up to the end of the context, refusal to start if it ends earlier |
+| client timeout | the client abandons a long response and asks again | an explicit timeout in every library, a test for every module, a proxy alarm on an abandoned request |
+| reruns | the benchmark code silently reruns a conversation or a task | one trial per task, the number of reruns recorded in the result |
+| error accounting | a model error skipped as an infrastructure error | distinguished by the type and the place of the exception |
+| scoring of truncated responses | a truncated response given credit or taken for a refusal | a truncated response is a failure in every scoring module, checked by a test |
+| resume | a resume changes finished conversations | the hash of the finished conversations identical before and after |
+| server continuity | the model or the build swapped mid-run | model and build read from every response, more than one is an alarm |
+| task validity | tasks passed by the control agent | a separate score on the tasks the control agent does not pass |
+| comparability | two scores from different conditions | refusal to compare when the arguments, the simulated user or the number of trials differ |
+| score pattern | “all or nothing”, zero calls, most conversations unfinished | an alarm that says to check the pipeline first |
+| score computation | an error in our code | agreement with the authors’ code and with an independent script, rescoring only on copies |
+| report | a number does not match the data | an independent review recomputes every number from scratch |
+| evidence | later nobody knows where a number came from | a bundle of raw data, logs and code with a SHA-256 hash of every file |
+
+We work with gates by seven rules.
+
+1. Confidence in the pipeline first, models second. Every run is preceded by a list of questions with evidence about the build, the template and the limits.
+2. Every setting that can be checked is a gate in code, not a box to tick.
+3. A gate is itself code, so it has a test with a case that must pass and a case that must fail. We check the tests with mutations.
+4. We try every gate on a real server. A server with a limit must be rejected, and one without must pass.
+5. We write a gate for the whole class of error, not for one place. The timeout test checks every module, including one added tomorrow.
+6. There are several audits and they are independent, because an auditor makes mistakes too.
+7. We close gaps at once and completely, and those still open we name plainly.
+
+## Twelve errors from November
+
+We found the first twelve errors in τ²-bench and BFCL, and we list them in the order in which we found them. Each comes with its effect on the score and the gate that grew out of it, and where there is no gate we say so plainly.
+
+### 1. An agent that does nothing passes some of the tasks
+
+The control agent passes 46% of the airline tasks (23 of 50), 5.3% of the retail tasks and none in banking. On airline a score around 46% therefore says nothing about skill. Both Bielik models are significantly below the do-nothing agent there. Bielik v3.2 is better than it on 2 tasks and worse on 23 (p = 2·10⁻⁵), and v3.1 is better on 4 and worse on 21 (p = 9·10⁻⁴). The control agent had one trial per task, the models four each. A similar problem was described by Zhu and co-authors[^abc] and by the authors of SABER, who corrected the τ-bench annotations[^saber].
+
+<Figure caption="τ²-bench airline, pass^1 in percent. An agent that immediately hands the conversation to a human agent comes out ahead of both Bielik models.">
+<Bars
+	unit="%"
+	max={100}
+	rows={[
+		{ label: 'LFM3-1.7B', value: 74.0 },
+		{ label: 'do-nothing agent', value: 46.0, mark: true },
+		{ label: 'Bielik 11B v3.1', value: 26.0 },
+		{ label: 'Bielik 11B v3.2', value: 12.0 },
+	]}
+/>
+</Figure>
+
+**Gate.** With every score we also report the score on the tasks the control agent does not pass. On airline that is 27 tasks, on which LFM3 has 63%, Bielik v3.2 5.6% (1.3–20.9%) and v3.1 6.5% (1.7–22.1%).
+
+### 2. A model error counted in the model’s favor
+
+When the model overflows the context, breaks the JSON of a call or returns an empty response, τ²-bench raises an exception and records the conversation as an infrastructure error. The authors’ code skips such conversations. A model that ends a conversation with an error more often therefore comes out better. The 1.0.1 release notes say the leaderboard counts them as failures[^repo], but the function that computes the score does otherwise. Bielik v3.2 on retail has 38.9% by the authors’ method and 34.6% when a model error is a failure. On banking it is 5.2% and 3.4%.
+
+**Gate.** agent007 recognizes a model error by the exception type and by the fact that it arose in the agent’s turn, not the user’s. Such a conversation is a failure. It skips other infrastructure errors and marks the run as incomplete. Both numbers go into the table.
+
+### 3. τ²-bench reruns a conversation after an error
+
+By default τ²-bench runs a conversation interrupted by an exception up to four times and records only the last one[^repo]. A model error can vanish without a trace, and the score goes up.
+
+**Gate.** Every run goes with `--max-retries 0`, recorded in the result and checked on resume.
+
+### 4. Conversations cut off by an error have no content
+
+A conversation interrupted by an exception is saved without messages, and only the error message remains. For Bielik v3.2 that is 349 of 1,500 conversations in which there is no way to check what the model did.
+
+**Gate.** agent007 counts such conversations and reports their number with the score. Conclusions drawn from the saved conversations alone we mark as based on incomplete data.
+
+### 5. Two dates in one prompt
+
+The policies of most domains state “today’s” date, May 15, 2024 on airline. Bielik’s chat template can append a date from the server clock, so the agent gets two conflicting ones. That was the case with the hosted API before it started passing `chat_template_kwargs` through. Bielik then searched for flights in December 2026 and found nothing.
+
+**Gate.** We fix the date per domain, send it in the template arguments, record it in the result and check it before agent007 puts two runs side by side.
+
+### 6. The server builds a different prompt than the model card
+
+The same model on two servers can get a different prompt, with a different template version, different special tokens or a different tool description.
+
+**Gate.** Before a run agent007 builds the prompt from the card’s template and tokenizer and compares it token by token with the server’s prompt. A server that does not return token identifiers on `/tokenize` is rejected. That a tool result reaches the prompt we have so far checked by hand, through `/tokenize` and `/detokenize`. This gate is not in the code yet, and that is an open gap.
+
+### 7. A limit from one benchmark in another
+
+The server launch script set 4,096 tokens per response, because the BFCL protocol requires it[^bfclcode]. The same server then served τ²-bench, which has no such limit. The limit truncated, among others, turns in which Bielik v3.2 wrote one sentence followed by about 4,060 newline characters.
+
+| Domain | Without the limit minus with the limit | p |
+|---|---:|---:|
+| retail | −2.0 pp [−7.2, +3.3] | 0.52 |
+| airline | −0.5 pp | 1.0 |
+| telecom | +0.2 pp | 1.0 |
+| banking | +0.5 pp | 0.75 |
+
+The conclusions did not change, but there was no way to know that without a rerun.
+
+**Gate.** Before every run agent007 asks the server for a response up to the end of the context and checks where the server ended it. If it ends earlier, the run does not start. The first version of the gate assumed a fixed allowance of 512 tokens for the prompt and rejected a correct server, because the prompt alone had over a thousand tokens. The gate now measures the prompt length instead of guessing it, rejects a server with a limit and lets through a server without one.
+
+### 8. A timeout that acted as a length limit
+
+In the rerun without the token limit 85 of 1,500 conversations were interrupted, 75 on a timeout and 10 on a `BadGateway` error. Four things combined to cause this. The litellm client, through which τ²-bench connects to the agent, waits 600 seconds by default[^litellm]. Our relay waited just as long. A single stream on an A100 gives about 50 tokens per second, so 32K tokens take about 11 minutes. And with about 30 conversations at once on one GPU it takes longer still.
+
+So the timeout acted as a length limit counted in seconds. It was not even a sharp one. τ²-bench retries every HTTP request up to three times, so some responses got through despite exceeding 600 seconds. This is a retry of a single request, not of the whole conversation, which we turned off for error 3.
+
+<Callout label="what worked">agent007 did not count these 85 conversations as Bielik’s failures. It treated them as infrastructure errors, marked the result as incomplete and raised an alarm.</Callout>
+
+**Fix.** The time allowed for a response is now 4 hours, enough to fill 32K tokens even at 10 tokens per second. Tests guard separately both places where the time was set. We completed the 85 conversations with the same seeds and compared the other 1,415 byte by byte with the copy from before the completion. They are identical. In those 1,415 v3.2 conversations only 9 responses took longer than 600 seconds and were generated anew after a retry. At temperature 0 a retry can replace a loop with an ordinary response. Those 9 may therefore inflate the v3.2 score. The v3.1 run had 4 hours from the start. How much the same mechanism can inflate a score in another benchmark was shown in December by error 13.
+
+### 9. The parser disguises a truncated response as a tool call
+
+This error was found only by an independent review of the report. agent007 counted truncated responses by the field `finish_reason = "length"`. The vLLM tool-call parser, however, changes this field to `tool_calls` when the truncated response contains a call. In the run with the 4,096 limit the check therefore saw 75 truncations instead of 115.
+
+**Gate.** agent007 now recognizes the limit by the token count alone, because a limit leaves a trace, namely many responses of the same, greatest length. On the run with the limit the gate finds all 115 truncations, and on the final run and all the reference runs none. Its first version gave a false alarm on responses with no recorded length, and the existing tests caught it.
+
+### 10. The auditor makes mistakes too
+
+Our independent audit script at first counted timeouts as model errors and gave a different result than agent007. After the rule was unified the two agree to the fourth decimal place in every domain. Earlier our own report claimed that the weights had been compared with the hashes from Hugging Face, although there was no record of the comparison. So we compared them for real, 18 of 18 files match, and the result is recorded.
+
+### 11. An unparsed call counted as no call
+
+In the BFCL irrelevance categories the correct answer is no call. A response with a call that the authors’ parser cannot read also counts as no call, that is as a success.
+
+**Gate.** With every irrelevance score agent007 reports how many responses are truly no call and how many are unparsed calls. Bielik v3.2 has 59.1% on live_irrelevance in BFCL V3, and 58.6% truly without a call. Along the way it turned out that in the BFCL V3 data the identifier `live_relevance_3-3-0` appears twice.
+
+### 12. The simulated user helps the agent
+
+On telecom a strong simulated user, gpt-5.2, does some of the repairs on the phone of its own accord. For LFM3 a preliminary analysis gave about 6% of such actions. We did not count this exactly, because the result depends on what counts as “of its own accord”. It raises the score of every agent, so we report LFM3’s 99.8% on telecom with this caveat. There is no gate that would measure it.
+
+## Eleven errors from December
+
+In December the pipeline got new libraries and the code of a dozen or so new benchmarks. Three errors from November came back in this new code, even though their gates worked where we had put them. Eight were new.
+
+### 13. The client abandons a long response and picks a shorter one
+
+This is error 8 in a new place. Inspect AI waits 600 seconds for the server’s response by default and then sends the same request again[^inspecttimeout]. Our November gate guarded the timeout in τ²-bench and did not see this library.
+
+This time the effect was large. Under load vLLM does not reproduce the same generation even at temperature 0. For Bielik v3.2 the same GPQA question can end once in a loop to the end of the window and once in an answer after a few thousand tokens. Abandoning the response after 600 seconds and retrying the request therefore kept resampling until it hit a response without a loop. In the first GPQA Diamond run the client abandoned 819 generations across 88 questions and the score came out at 47.5%. The same model with a timeout longer than every generation has 31.3%. On the same questions the old run was better on 41 and worse on 9 (sign test, p = 5.6·10⁻⁶). The runs also differed in GPU and in load. Of the 70 questions that the clean run ends in a loop and the old run in an answer, 50 are questions with abandoned generations. The other 20 are the ordinary variability of loops at temperature 0. Most of the difference therefore comes from resampling until success. In IFEval two Bielik v3.2 runs each scored 20 samples on a response from a later attempt, and we invalidated both.
+
+> Retrying a request looks like a minor networking matter. With a model that sometimes loops, it becomes picking the best of several attempts.
+
+**Gate.** A test rejects every Inspect AI module that does not set an explicit timeout, and checks that the installed version of the library reads that timeout. The proxy counts abandoned requests, and every abandonment is a hard alarm that stops the queue.
+
+### 14. Benchmark code reruns a task after an error
+
+This is error 3 in a new place. The EnterpriseOps-Gym scoring code reruns a task up to five times when a run ends in an exception, for example an invented tool or a context overflow, and records the first trial without an exception. This is hidden resampling, up to five trials, because a new attempt gives a different conversation even at temperature 0. Bielik v3.2 had 22 tasks rerun this way and 5.51% instead of 4.89% with one trial, and LFM3, depending on the variant, 1.3 to 2.0 pp more than with one trial. ToolSandbox, for its part, silently retried a request interrupted by a timeout, up to 12 times.
+
+**Gate.** In EnterpriseOps-Gym every task goes in one trial, and the result reports how many tasks the benchmark code resampled. The proxy sees ToolSandbox’s silent retries, because every abandoned request is an alarm.
+
+### 15. Truncations counted by finish reason again
+
+This is error 9 in a new place, and twice over. The truncation counter in the BFCL memory category and in the AutomationBench scoring again looked only at `finish_reason`. The AutomationBench code records the finish reason in a different field, so the counter did not see 19 tasks with a truncated response. Independent audits caught both cases before the score reached the report.
+
+**Gate.** Truncations are counted by one shared function, by token count, and a mutation test checks that a broken function fails.
+
+### 16. Scoring gives credit to a response truncated by the limit
+
+Five scoring modules, IFBench, IFStruct[^ifstruct], Multi-IF, AA-Omniscience and LiveCodeBench v6, scored a response truncated at the end of the window like any other. A truncated response can satisfy some of the conditions of an instruction and earn points. After the fix Bielik v3.2’s IFBench fell from 27.67 to 26.00 and its Multi-IF from 62.74 to 61.47. In SciCode a truncated step whose code passed the tests counted as passed.
+
+**Gate.** A response truncated by the limit is a failure in every scoring module. A test feeds a truncated response to every module and requires zero.
+
+### 17. An empty response counted as a refusal
+
+AA-Omniscience gives a point for a correct answer, zero for a refusal and a negative point for a wrong one[^aaomni]. When a reasoning model thought until the end of the limit and left no content, the scorer received empty text and the judge took it for a refusal. A model that loops thus came out better than a model that answers wrongly. We fixed this before the run with reasoning.
+
+**Gate.** Empty content after truncated reasoning is a failure, not a refusal, with a separate counter in the result.
+
+### 18. A token limit that chokes reasoning
+
+The LFM3 card gives 1,024 tokens per turn for ToolSandbox. When this limit also covers reasoning, LFM3 in 48 of 200 scenarios at least once uses up the limit on reasoning before it finishes the response. The benchmark code accepts such a turn without a word. The score falls from 82.26 to 68.38. The limit did not affect Bielik, because v3.1 never exceeded 463 tokens per turn and v3.2 reached the limit in 3 turns, which changes its score by a fraction of a point.
+
+**Fix.** The profile of a reasoning model has 8,192 tokens per turn. A gate that would itself flag a turn used up entirely by reasoning does not exist yet, and that is an open gap.
+
+### 19. Benchmark code drops settings
+
+The Claw-Eval code did not send top_p from the profile, and its library had a hard-coded timeout of 300 seconds. We did not measure the effect, because we found this in an audit before the run.
+
+**Gate.** The proxy adds explicit sampling settings to every request and records them, so what the server received does not depend on the benchmark code.
+
+### 20. The server drops reasoning from the history
+
+vLLM 0.34 skips reasoning sent back in the conversation history under the field name used by the code of AutomationBench, EnterpriseOps-Gym and Claw-Eval. As a result LFM3 saw empty thoughts in later steps. After the fix the AutomationBench score changed from 20.00 to 23.33 and EnterpriseOps-Gym from 25.47 to 26.13, both within noise. Both EnterpriseOps-Gym scores still come from runs with the reruns described under error 14. This did not concern Bielik, which ran without reasoning.
+
+**Fix.** Reasoning returns to the history under the field name the server reads. A gate that would compare the history sent by the client with the server’s prompt in every turn does not exist yet. It is the same gap as in error 6.
+
+### 21. The score depends on server load
+
+Claw-Eval tasks have time limits from 120 to 1,800 seconds, so the score depends on how fast the server responds. Bielik v3.2 on a server shared with other runs had 33.89, and on a server with no other runs 31.93. There, fewer trials ended on the time limit (31 instead of 163), but more overflowed the context (107 instead of 56). The difference of −1.96 pp [−6.05, +2.31] is within noise, but the score depends on something the table does not show.
+
+**Fix.** We report the number of trials that ended on the task time limit and the concurrency of the run with the score. There is no gate that would stop a run on an overloaded server.
+
+### 22. The harness runs the whole set instead of the sample
+
+The script that launches Claw-Eval skipped the subset selection and ran the whole set in the directory meant for the sample. This came out in a pilot run, before any score existed.
+
+**Gate.** A test requires every benchmark either to handle a subset or to refuse to start.
+
+### 23. Rescoring overwrites raw files
+
+While checking the new truncation rule the scoring script overwrote the files with the per-item scores of AA-Omniscience in three directories. The scores recomputed from the unchanged judge verdicts came out identical to the hundredth.
+
+**Rule.** From now on we rescore only on copies of directories.
+
+## All the errors in one table
+
+| # | Error | Effect on the score | How detected |
+|---:|---|---|---|
+| 1 | tasks passed by the control agent | inflates weak models | control agent |
+| 2 | model error skipped | inflates models that end conversations with an error more often | review of the authors’ code |
+| 3 | conversation retries in τ²-bench | inflates | review of the default settings |
+| 4 | conversations without content | hides causes | raw files |
+| 5 | conflicting dates | deflates | reading conversations |
+| 6 | different server prompt | either way | token-by-token comparison |
+| 7 | 4,096 limit in τ²-bench | either way, here at most 2 pp | review of the launch script |
+| 8 | 600 s timeout in τ²-bench | incomplete result | agent007 alarm |
+| 9 | parser changes the finish reason | hides truncations | independent review |
+| 10 | auditor errors | either way | second, independent audit |
+| 11 | unparsed call as a success | inflates irrelevance | format diagnostics |
+| 12 | help from the simulated user | inflates telecom | reading conversations |
+| 13 | 600 s timeout in Inspect AI | inflates, on GPQA most of 16 pp | audit of retries |
+| 14 | task reruns in benchmark code | inflates, here up to 2 pp | audit after the run |
+| 15 | truncations counted by finish reason | hides truncations | independent audits |
+| 16 | truncated response scored as a complete one | inflates, here up to 1.7 pp | audit of the scoring modules |
+| 17 | empty response as a refusal | inflates models that loop | audit before the run |
+| 18 | 1,024-token limit with reasoning | deflates, here 13.9 pp | calibration against the card |
+| 19 | lost sampling and timeout settings | either way | audit before the run |
+| 20 | reasoning lost from the history | deflates, here up to 3.3 pp | calibration against the card |
+| 21 | server load | shifts, here 2 pp | rerun on a server with no other runs |
+| 22 | subset skipped | cost, no score | pilot run |
+| 23 | score files overwritten | loss of evidence | review after rescoring |
+
+Some of the December errors came out before any score for comparison existed, in an audit, a pilot or the calibration against the LFM3 card. All three that came back came out only after a run, because the November gates stood in other code.
+
+The effect on the score could be measured for nine errors. In five it is at most 2 pp, about as much as the rerun noise of a GPQA run, in two 3.3 and 4.3 pp, in one 13.9 pp, and in one most of 16 pp. A small error differs from noise in direction. Noise moves the score up one time and down the next. An error that inflates does so in every run, so reruns do not average it out.
+
+<Figure wide caption="Measured effect of nine errors on the score, in percentage points. The gray band is the rerun noise of the same GPQA run, a standard deviation of 2.1 pp. The noise of other benchmarks depends on the number of tasks, for example 3.3 pp in AutomationBench is 5 tasks of 150. For errors 7, 20 and 21 the interval of the difference includes zero. Most of the errors are of the order of the noise, and two are several times larger. The dashed line at error 13 is the whole difference between two runs, of which the error accounts for most.">
+<svg class="dotplot" data-play viewBox="0 0 640 350" role="img" aria-label="Measured effect of nine pipeline errors on the score, in percentage points, against the GPQA rerun noise of 2.1 pp. Error 13 on GPQA 16.2 pp, error 18 on ToolSandbox 13.9 pp, error 2 on τ²-bench 4.3 pp, the other six from 0.5 to 3.3 pp.">
+<g fill="currentColor" font-size="12.5">
+<rect x="250" y="32" width="38.9" height="276" fill="currentColor" fill-opacity="0.09"/>
+<text x="294.9" y="26" fill-opacity="0.7">GPQA rerun noise, 2.1 pp</text>
+<path d="M250.0 32V308" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="250.0" y="328" text-anchor="middle" fill-opacity="0.7">0 pp</text>
+<path d="M342.5 32V308" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="342.5" y="328" text-anchor="middle" fill-opacity="0.7">5 pp</text>
+<path d="M435.0 32V308" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="435.0" y="328" text-anchor="middle" fill-opacity="0.7">10 pp</text>
+<path d="M527.5 32V308" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="527.5" y="328" text-anchor="middle" fill-opacity="0.7">15 pp</text>
+<text x="0" y="50">13 · GPQA · inflates</text>
+<path class="ci" style="--i: 0; transform-origin: left" d="M250 46H549.7" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="4 3"/>
+<circle class="pt" style="--i: 0" cx="549.7" cy="46" r="4.5"/>
+<text class="pt" style="--i: 0" x="559.7" y="50" font-variant-numeric="tabular-nums">16.2</text>
+<text x="0" y="80">18 · ToolSandbox · deflates</text>
+<path class="ci" style="--i: 1; transform-origin: left" d="M250 76H507.2" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 1" cx="507.2" cy="76" r="4.5"/>
+<text class="pt" style="--i: 1" x="517.2" y="80" font-variant-numeric="tabular-nums">13.9</text>
+<text x="0" y="110">2 · τ²-bench retail · inflates</text>
+<path class="ci" style="--i: 2; transform-origin: left" d="M250 106H329.6" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 2" cx="329.6" cy="106" r="4.5"/>
+<text class="pt" style="--i: 2" x="339.6" y="110" font-variant-numeric="tabular-nums">4.3</text>
+<text x="0" y="140">20 · AutomationBench · deflates</text>
+<path class="ci" style="--i: 3; transform-origin: left" d="M250 136H311.1" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 3" cx="311.1" cy="136" r="4.5"/>
+<text class="pt" style="--i: 3" x="321.1" y="140" font-variant-numeric="tabular-nums">3.3</text>
+<text x="0" y="170">14 · EnterpriseOps-Gym · inflates</text>
+<path class="ci" style="--i: 4; transform-origin: left" d="M250 166H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 4" cx="287.0" cy="166" r="4.5"/>
+<text class="pt" style="--i: 4" x="297.0" y="170" font-variant-numeric="tabular-nums">2.0</text>
+<text x="0" y="200">21 · Claw-Eval · shifts</text>
+<path class="ci" style="--i: 5; transform-origin: left" d="M250 196H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 5" cx="287.0" cy="196" r="4.5"/>
+<text class="pt" style="--i: 5" x="297.0" y="200" font-variant-numeric="tabular-nums">2.0</text>
+<text x="0" y="230">7 · τ²-bench retail · either way</text>
+<path class="ci" style="--i: 6; transform-origin: left" d="M250 226H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 6" cx="287.0" cy="226" r="4.5"/>
+<text class="pt" style="--i: 6" x="297.0" y="230" font-variant-numeric="tabular-nums">2.0</text>
+<text x="0" y="260">16 · IFBench · inflates</text>
+<path class="ci" style="--i: 7; transform-origin: left" d="M250 256H281.4" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 7" cx="281.4" cy="256" r="4.5"/>
+<text class="pt" style="--i: 7" x="291.4" y="260" font-variant-numeric="tabular-nums">1.7</text>
+<text x="0" y="290">11 · BFCL irrelevance · inflates</text>
+<path class="ci" style="--i: 8; transform-origin: left" d="M250 286H259.2" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 8" cx="259.2" cy="286" r="4.5"/>
+<text class="pt" style="--i: 8" x="269.2" y="290" font-variant-numeric="tabular-nums">0.5</text>
+</g></svg>
+</Figure>
+
+## Pipeline error or model behavior
+
+Not every strange number is a pipeline error. Before we call something model behavior we rule out the pipeline with gates and then read the raw conversations. Only when the prompt matches the card, the parser has read every call and the environment has executed it does the pattern belong to the model.
+
+### Hundreds of calls in one turn
+
+In four retail turns of τ²-bench Bielik v3.2 sent 501, 642, 722 and 762 calls, for example `get_item_details` 761 times with consecutive product numbers. It guesses identifiers instead of looking them up in the order. A number like that says to check the pipeline first. The prompt, the parser and the environment did work correctly, though, so this is model behavior.
+
+<Figure caption="The most tool calls in a single agent turn. The counters run at the same pace, with every call taking the same moment. Bielik v3.1 stops at 15, and v3.2 in four retail turns reaches 501, 642, 722 and 762.">
+<CallStorm
+	call="get_item_details(item_id=…)"
+	callCount={761}
+	rows={[
+		{ label: 'v3.1, record', value: 15 },
+		{ label: 'v3.2, retail', value: 501, mark: true },
+		{ label: 'v3.2, retail', value: 642, mark: true },
+		{ label: 'v3.2, retail', value: 722, mark: true },
+		{ label: 'v3.2, retail', value: 762, mark: true },
+	]}
+/>
+</Figure>
+
+### Tools that do not belong to the agent
+
+On telecom the diagnostic tools, such as `check_network_status`, belong only to the user on their phone, and the agent is supposed to ask the user to use them. Bielik v3.2 calls them itself in 383 of 456 conversations. That exhausts the limit of ten tool errors, and 356 conversations end there. It looks like an environment failure, but the Bielik authors describe the same pattern in the v3.2 report, where in 11 of 20 telecom conversations the model exhausts the tool-error limit[^bielik32].
+
+### Loops at temperature 0
+
+At temperature 0 Bielik v3.2 easily falls into a loop and writes to the end of the window. On GPQA Diamond 37% of its responses end this way, and at temperature 0.6 with top_p 0.95 from 0.5 to 3%. A loop is model behavior under a given decoding method. It becomes a pipeline error only when the client hides it, as in error 13.
+
+The decoding method is also part of the measurement. The same Bielik v3.2 at temperature 0.6 with reasoning scores 37.4 pp more on LiveCodeBench v6 than at 0 without reasoning [31.4, 43.4], 21.7 pp more on GPQA Diamond [15.4, 28.0], and the same on IFEval, +0.7 pp [−3.1, +4.6]. A comparison of two models in different settings therefore says as much about the settings as about the models.
+
+## What the verified pipeline showed
+
+This note is about measurement, so we show the model results briefly. A detailed analysis of Bielik’s failures is a subject for a separate report.
+
+### τ²-bench
+
+We count a model error as a failure, with Wilson intervals over tasks.
+
+<Figure wide caption="τ²-bench, pass^1 with the 95% Wilson interval. The dashed mark is the do-nothing agent. We did not run it on telecom, and on banking it stands at zero.">
+<svg class="dotplot" data-play viewBox="0 0 640 262" role="img" aria-label="pass^1 in the four τ²-bench domains with 95% confidence intervals. LFM3-1.7B leads in every domain, and on airline both Bielik models are below the do-nothing agent.">
+<g font-size="12.5" fill="currentColor">
+<circle cx="114" cy="14" r="4.5"/><text x="124" y="18">LFM3-1.7B</text>
+<circle cx="226" cy="14" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="236" y="18">Bielik v3.1</text>
+<rect x="330" y="10" width="8" height="8"/><text x="344" y="18">Bielik v3.2</text>
+<path d="M442 6V22" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/><text x="452" y="18">do-nothing agent</text>
+</g>
+<g fill="currentColor" font-size="12.5">
+<path d="M110.0 40V232" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="110.0" y="252" text-anchor="middle" fill-opacity="0.7">0%</text>
+<path d="M237.5 40V232" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="237.5" y="252" text-anchor="middle" fill-opacity="0.7">25%</text>
+<path d="M365.0 40V232" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="365.0" y="252" text-anchor="middle" fill-opacity="0.7">50%</text>
+<path d="M492.5 40V232" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="492.5" y="252" text-anchor="middle" fill-opacity="0.7">75%</text>
+<path d="M620.0 40V232" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="620.0" y="252" text-anchor="middle" fill-opacity="0.7">100%</text>
+<text x="0" y="70" font-weight="600">retail</text>
+<path class="ctl" style="--i: 0" d="M137.0 47V85" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
+<path class="ci" style="--i: 0" d="M438.9 54H520.5" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 0" cx="483.3" cy="54" r="4.5"/>
+<path class="ci" style="--i: 0" d="M158.4 66H225.3" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 0" cx="186.0" cy="66" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path class="ci" style="--i: 0" d="M245.2 78H333.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect class="pt" style="--i: 0" x="282.5" y="74" width="8" height="8"/>
+<text x="0" y="120" font-weight="600">airline</text>
+<path class="ctl" style="--i: 1" d="M344.6 97V135" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
+<path class="ci" style="--i: 1" d="M418.0 104H538.9" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 1" cx="487.4" cy="104" r="4.5"/>
+<path class="ci" style="--i: 1" d="M191.1 116H312.0" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 1" cx="242.6" cy="116" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path class="ci" style="--i: 1" d="M138.6 128H231.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect class="pt" style="--i: 1" x="167.2" y="124" width="8" height="8"/>
+<text x="0" y="170" font-weight="600">telecom</text>
+<path class="ci" style="--i: 2" d="M601.1 154H620.0" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 2" cx="619.0" cy="154" r="4.5"/>
+<path class="ci" style="--i: 2" d="M181.4 166H256.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 2" cx="214.0" cy="166" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path class="ci" style="--i: 2" d="M130.9 178H181.9" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect class="pt" style="--i: 2" x="145.3" y="174" width="8" height="8"/>
+<text x="0" y="220" font-weight="600">banking</text>
+<path class="ctl" style="--i: 3" d="M110.0 197V235" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
+<path class="ci" style="--i: 3" d="M147.7 204H215.6" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 3" cx="174.3" cy="204" r="4.5"/>
+<path class="ci" style="--i: 3" d="M112.5 216H144.7" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<circle class="pt" style="--i: 3" cx="119.2" cy="216" r="4" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.6"/>
+<path class="ci" style="--i: 3" d="M116.1 228H156.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+<rect class="pt" style="--i: 3" x="123.3" y="224" width="8" height="8"/>
+</g></svg>
+</Figure>
+
+<div class="wide-table">
+
+| Domain | Bielik v3.2 | Bielik v3.1 | LFM3-1.7B | Control agent |
+|---|---:|---:|---:|---:|
+| retail | 34.6% (26.5–43.8) | 14.9% (9.5–22.6) | 73.2% (64.5–80.5) | 5.3% |
+| airline | 12.0% (5.6–23.8) | 26.0% (15.9–39.6) | 74.0% (60.4–84.1) | 46.0% |
+| telecom | 7.7% (4.1–14.1) | 20.4% (14.0–28.7) | 99.8% (96.3–100) | – |
+| banking | 3.4% (1.2–9.1) | 1.8% (0.5–6.8) | 12.6% (7.4–20.7) | 0.0% |
+| mean | 14.4% | 15.8% | 64.9% | – |
+
+</div>
+
+
+LFM3-1.7B beats both Bielik models in every domain, by 9 to 92 percentage points. All the differences are significant, p &lt; 0.001. On retail this rests on the sign test alone, because LFM3 got no date in its template and the Bielik models did, so agent007 refuses to compare the means there. LFM3 ran with a repetition penalty from the model file and the Bielik models without one, which we describe under the limitations. Tasks solved in all four trials (pass^4) show the same thing more starkly. LFM3 does that in over half of the retail and airline tasks and in 99.1% of telecom, and the Bielik models in 9.6% at most.
+
+> On telecom LFM3-1.7B does not lose to either Bielik model on a single task, and on airline it does not lose to v3.2.
+
+### Bielik v3.2 against v3.1
+
+Both Bielik models ran on A100 GPUs of the same type, though on different instances, with the same server arguments, dates, seeds and simulated user. The response timeout differed, 600 seconds in the main v3.2 run and 4 hours in v3.1. The comparison gate does not check the client timeout, so agent007 allows the comparison in all domains.
+
+<Figure caption="pass^1 from Bielik v3.1 to v3.2. A solid line is a difference significant in both tests, a dashed one is not significant.">
+<svg class="slope" data-play viewBox="0 0 640 300" role="img" aria-label="Slope chart of pass^1 from Bielik v3.1 to v3.2. Retail rises from 14.9 to 34.6%, airline falls from 26.0 to 12.0%, telecom from 20.4 to 7.7%, and banking changes insignificantly from 1.8 to 3.4%.">
+<g fill="currentColor" font-size="12.5">
+<text x="230" y="22" text-anchor="middle" font-weight="600">Bielik v3.1</text>
+<text x="410" y="22" text-anchor="middle" font-weight="600">Bielik v3.2</text>
+<path d="M230 34V280M410 34V280" stroke="currentColor" stroke-opacity="0.15"/>
+<g class="from"><circle cx="230" cy="186.6" r="3"/><text x="218" y="190.6" text-anchor="end">retail  14.9%</text><circle cx="230" cy="120.0" r="3"/><text x="218" y="124.0" text-anchor="end">airline  26.0%</text><circle cx="230" cy="153.6" r="3"/><text x="218" y="157.6" text-anchor="end">telecom  20.4%</text><circle cx="230" cy="265.2" r="3"/><text x="218" y="269.2" text-anchor="end">banking  1.8%</text></g>
+<g class="lines"><path d="M230 186.6L410 68.4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M230 120.0L410 204.0" stroke="currentColor" stroke-width="2" fill="none"/><path d="M230 153.6L410 229.8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M230 265.2L410 255.6" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" fill="none"/></g>
+<g class="to"><circle cx="410" cy="68.4" r="3"/><text x="422" y="72.4">34.6%  retail</text><circle cx="410" cy="204.0" r="3"/><text x="422" y="208.0">12.0%  airline</text><circle cx="410" cy="229.8" r="3"/><text x="422" y="233.8">7.7%  telecom</text><circle cx="410" cy="255.6" r="3"/><text x="422" y="259.6">3.4%  banking</text></g>
+</g></svg>
+</Figure>
+
+| Domain | v3.2 − v3.1 | p | signs, better / worse | p |
+|---|---:|---:|---:|---:|
+| retail | +19.7 pp [+13.4, +26.3] | &lt; 0.001 | 58 / 11 | 8·10⁻⁹ |
+| airline | −14.0 pp [−22.0, −6.0] | 0.002 | 2 / 17 | 7·10⁻⁴ |
+| telecom | −12.7 pp [−19.7, −6.1] | &lt; 0.001 | 15 / 33 | 0.013 |
+| banking | +1.5 pp [−0.3, +3.6] | 0.19 | 6 / 2 | 0.29 |
+
+The newer version is significantly better on retail and significantly worse on airline and telecom. On banking both are below 4% and no difference is visible. Differences are computed from unrounded values, hence +1.5 pp on banking next to 3.4% and 1.8% in the table. We apply no correction for multiple comparisons, so we treat p = 0.013 in the sign test for telecom with caution.
+
+### BFCL V4
+
+<Figure caption="BFCL V4, share of correct answers. Single calls (non_live) come out similar for all, multi-turn conversations (multi_turn) separate the models.">
+<Bars
+	unit="%"
+	max={100}
+	rows={[
+		{ label: 'non_live · LFM3-1.7B', value: 86.9 },
+		{ label: 'non_live · Bielik v3.2', value: 87.8 },
+		{ label: 'non_live · Bielik v3.1', value: 85.6 },
+		{ label: 'multi_turn · LFM3-1.7B', value: 61.9, mark: true },
+		{ label: 'multi_turn · Bielik v3.2', value: 13.4, mark: true },
+		{ label: 'multi_turn · Bielik v3.1', value: 5.5, mark: true },
+	]}
+/>
+</Figure>
+
+Single calls do not differentiate the models, on non_live they are 2.2 pp apart. Multi-turn conversations differentiate them strongly, and it is the same picture as in τ²-bench. Context overflows and the call format do not explain it. Even if every overflowed task were counted as passed, v3.2 would have 17.0% and v3.1 7.8%.
+
+### The Liquid list
+
+On the list of benchmarks from the LFM3 report, when Bielik runs at temperature 0 and LFM3 in the settings described above, Bielik trails LFM3 by more than 20 points in 14 of the 18 rows where it has a score. For Bielik we take the higher score of v3.1 and v3.2, and for LFM3 the figure reported by Liquid AI. These results, with 95% confidence intervals and per-task scores, are shown on the public [Fabryka AI evaluation portal](https://portal.fabryka.ai/).
+
+The Liquid AI settings, that is temperature 0.6 with reasoning, lift Bielik v3.2 but do not close the gap. On LiveCodeBench v6 it has 65.7 against 73.3 for LFM3. Both figures are estimates for the whole benchmark from a stratified sample, for Bielik a sample of 200 tasks, on which the raw score is 66.0. On GPQA Diamond it has an average of 53.0 over four runs against 63.6, and on IFBench 35.7 against 75.7. The portal shows these results in a separate column. For GPQA Diamond it shows one of the four runs, with a score of 50.5.
+
+## What it cost and on what hardware
+
+The whole measurement from November 16 to December 14 cost about $528. This does not include a few December items that are not yet settled, among them the SciCode rerun, so the full amount will be higher.
+
+| Item | Cost |
+|---|---:|
+| simulated user gpt-5.2, judges and trial runs, November | about $258 |
+| A100 GPUs, November 16 – December 3 | about $60 |
+| H100 and H200 GPUs with disks, December 10–14 | about $148 |
+| judges and simulators, December | about $62 |
+| total | about $528 |
+
+GPU prices are before tax. The H100 and the H200 together worked over 60 hours. Of the November amount the simulated user alone in the final τ²-bench runs of November 26–29 cost, according to the records, at least $144, and the full v3.1 run in all domains $66.5, of which telecom $35.
+
+The provider could reclaim the December GPUs at any moment and did so once. The dropped connection left 30 responses with an HTTP 502 error in HLE. The gate classified them as infrastructure errors, not model errors, and we ran them again. Idle time lost money too. Once an A100 sat idle for 7.7 hours because the script that was to shut it down crashed, and once an H100 sat for several hours after the end of a run because the script waiting for the queue did not recognize its end. Since the first case a separate watchdog shuts down an idle GPU, and since the second the script recognizes the end-of-queue entry.
+
+## What this measurement does not say
+
+1. **Temperature 0 in τ²-bench.** All models ran τ²-bench at temperature 0, although the cards and model files of both Bielik models set 0.3. On the Liquid list the settings with reasoning lift Bielik v3.2 by as much as 37 pp on some benchmarks, and in τ²-bench we did not check this. Some of v3.2’s failures with loops may therefore depend on temperature.
+2. **Different sampling in τ²-bench.** The server filled in LFM3’s requests with settings from the model file, including a repetition penalty of 1.1, which the makers of LFM3 recommend for work with tools. Bielik’s file has no such penalty, and we did not repeat τ²-bench with equal settings. In the multi-turn conversations of BFCL V4 LFM3 has 61.9% without the penalty and 63.6% in a run with the penalty, in which the limit and the temperature also changed. The penalty therefore does not explain its lead in BFCL V4, but in τ²-bench we did not measure this.
+3. **FP8 in one domain only.** Bielik v3.1 in FP8 had 27.5% on airline against 26.0% in BF16, with no significant difference (p = 0.78). We did not run other domains in FP8, and in BFCL V3 the FP8 result comes from a different server.
+4. **LFM3 without a date in the arguments.** LFM3 ran τ²-bench without date arguments and on the newer vLLM 0.34.0. We infer that the date does not explain its lead from the size of the differences, not from a measurement.
+5. **One simulated user.** We ran τ²-bench with gpt-5.2 at `reasoning_effort` low. A different simulated user may change the results, most of all on telecom.
+6. **Conversations without content.** We do not fully know the causes of 349 such v3.2 conversations.
+7. **Benchmark version.** The results apply to τ²-bench 1.0.1 and are not comparable with 2.0.0[^repo].
+8. **One trial for the control agent.** The models had four each.
+9. **BFCL V4 without search.** Without this category there is no overall score, so the 71.39 that Liquid AI reports for LFM3 cannot be set against our numbers.
+10. **Errors without a gate.** For now we check by hand that the server’s prompt matches the conversation history in every turn (errors 6 and 20) and whether a turn was used up entirely by reasoning (error 18). Help from the simulated user (error 12) and the effect of server load (error 21) we report with the score, but no gate stops them. Auditor errors (error 10) and the overwriting of score files (error 23) are for now stopped by a working rule, not by code.
+11. **Our code.** We compare the numbers with the authors’ code and with an independent script, but an error common to both is possible.
+
+## Measuring as in a laboratory
+
+A benchmark exists for comparisons. In training it compares successive variants of one model, after supervised fine-tuning (SFT), new pretraining, a change of data or a weight merge, and answers whether the new variant is better than the previous one and in what. The answer makes sense only when one thing changed between the two measurements, namely the model. Everything else is held fixed.
+
+That is why we base every comparison of variants on four rules.
+
+1. **A frozen battery.** Every variant goes through the same benchmarks and tasks, on the same version of the code and the server, with the same sampling settings and limits. Settings from the model card we run separately and label, so that they do not mix with the baseline.
+2. **A question written down before the measurement.** The hypothesis says what should change after training, and the criterion says what difference settles it. The measurement checks above all what we changed, and the rest of the battery watches whether anything broke along the way.
+3. **The same gates for every variant.** A run with an alarm does not enter the comparison until we know where the alarm came from.
+4. **Disclosed completion.** We finish an interrupted benchmark with the same seeds, compare the finished conversations byte by byte with the copy from before the interruption, and report every change of settings, such as the longer timeout in the v3.2 τ²-bench run, with the score.
+
+The comparisons of different models in this note meet these conditions only in part. The Bielik models and LFM3 ran on different vLLM versions and with different sampling, and v3.1 and v3.2 with different timeouts. We report every such difference with the score and do not attribute it to the model without a separate measurement.
+
+Without these rules a difference in the table may come from the pipeline. The team then sees progress or a regression that was not there, and fixes the data or the training in the wrong place. A measurement error turns into a model error only in the next version.
+
+## Checklist
+
+### Before comparing variants
+
+- the hypothesis and the decision criterion written down before the measurement;
+- only the model changes between variants, and the battery, the code, the server and the settings are frozen;
+- settings from the model card run separately and labeled;
+- an interrupted benchmark completed with the same seeds, with a check of the finished conversations and every change of settings described;
+- a run with a gate alarm kept out of the comparison until the alarm is explained.
+
+### Before a run
+
+- hashes of all the weight files match the authors’ list and are recorded;
+- the server’s prompt matches the card’s template and tokenizer token by token;
+- template arguments, including the date, sent, recorded and consistent with the domain;
+- sampling settings sent explicitly in every request, recorded and identical for the models compared;
+- neither the server nor the benchmark code truncates a response before the end of the context, checked by a measurement on a real server;
+- the timeout of every client library and every relay set explicitly and longer than the time to fill the context under the worst load;
+- retries of conversations, requests and tasks turned off or counted;
+- every scoring module counts a truncated response and an empty one as a failure;
+- the benchmark version, the simulated user, the number of trials and the seed pinned and recorded;
+- a pilot run on a few tasks of each benchmark passed without an alarm.
+
+### After a run
+
+- every task has a full set of trials, with no duplicates;
+- zero abandoned requests and zero resampled tasks;
+- zero infrastructure errors, or a resume with a check that the finished conversations did not change;
+- one server build and one simulated-user model throughout the run;
+- truncations counted by tokens, not by `finish_reason`;
+- the number of conversations interrupted by a model error and saved without content reported with the score;
+- the score on the tasks the control agent does not pass reported alongside;
+- the score recomputed by an independent script, on a copy of the data, and in agreement with the harness and the authors’ method.
+
+### Before publication
+
+- an independent review recomputed every number from scratch;
+- the evidence bundle has a hash of every file and no long-lived API key.
+
+## Frequently asked questions
+
+**Is LFM3 simply better than Bielik?** In the agentic conversations of τ²-bench, under this protocol, yes, in every domain and significantly, though LFM3 ran with a repetition penalty from the model file that the Bielik models did not have. In the multi-turn conversations of BFCL V4, with equal settings, the lead is similar, 61.9% against 13.4% and 5.5%. On the Liquid list the gap remains in the Liquid AI settings as well. On single calls the models are close. These results say nothing about tasks in Polish.
+
+**Does temperature 0 not hurt Bielik?** In part, yes. At temperature 0 Bielik v3.2 loops easily, and at 0.6 with reasoning it does clearly better on some benchmarks. That does not close the gap to LFM3, though, and in τ²-bench we did not check temperature.
+
+**Does FP8 explain Bielik’s weak score?** No, because all the main results of both Bielik models are in BF16.
+
+**Did truncated responses not lower Bielik’s score?** In τ²-bench, no. The final runs of both Bielik models have not a single response truncated before the end of the context and not a single infrastructure error. On the Liquid list a response truncated at the end of the window is a failure by design, because it is a loop of the model, not a limit of the pipeline.
+
+**Why not count the way the τ²-bench authors do?** We report both numbers. The authors’ method skips conversations that ended in a model error, so it rewards models that end conversations with an error more often, and according to the 1.0.1 notes their own leaderboard counts such conversations as failures.
+
+**Can this be reproduced?** The November measurements, yes. The raw conversations, the server logs, the harness code with its full history and the library versions sit in a bundle with SHA-256 hashes, and every number from that period can be recomputed from the raw files. We keep the December data in the same layout and share it on request.
+
+## Data
+
+The evidence bundle for the measurements of November 16–29 is about 208 MB and 1,547 files, including a list of the hashes of the other 1,546. The SHA-256 of the whole bundle is `6317abe240386948939f1dc8f5245f5945face9c5ce62e5014c9a414d0dac4bb`.
+
+The bundle holds the raw τ²-bench conversations of all the models and the control agent, including the copy from before the completion, the raw BFCL responses, the agent007 results, the vLLM server logs and the weight hashes, the agent007 code with its full history, the versions of `tau2-bench` and of the BFCL code, and the independent audit script. Before packing we checked that no file contains our API keys or the server key. The raw BFCL V4 responses and scores and the data from the December runs, together with the proxy logs, we keep separately in the same layout. We share all of it on request. Per-task scores from the Liquid list are shown on the [evaluation portal](https://portal.fabryka.ai/).
+
+[^vllm]: Kwon W., Li Z., Zhuang S., Sheng Y., Zheng L., Yu C. H. et al. (2023). *Efficient Memory Management for Large Language Model Serving with PagedAttention*. SOSP ’23, pp. 611–626. [doi:10.1145/3600006.3613165](https://doi.org/10.1145/3600006.3613165)
+[^vllmtools]: vLLM. *Tool Calling*, documentation. [docs.vllm.ai/en/latest/features/tool_calling.html](https://docs.vllm.ai/en/latest/features/tool_calling.html)
+[^card32]: SpeakLeash. *Bielik-11B-v3.2-Instruct*, model card, Apache 2.0 license. [huggingface.co/speakleash/Bielik-11B-v3.2-Instruct](https://huggingface.co/speakleash/Bielik-11B-v3.2-Instruct)
+[^abc]: Zhu Y., Jin T., Pruksachatkun Y., Zhang A., Liu S., Cui S. et al. (2025). *Establishing Best Practices for Building Rigorous Agentic Benchmarks*. Preprint. [arXiv:2507.02825](https://arxiv.org/abs/2507.02825)
+[^silent]: Liu Y. (2026). *Silent Instrument Errors Reorder Agent Leaderboards*. Preprint. [arXiv:2611.04399](https://arxiv.org/abs/2611.04399)
+[^swev]: Chowdhury N., Aung J., Shern C. J., Jaffe O., Sherburn D., Starace G. et al. (August 13, 2024). *Introducing SWE-bench Verified*. OpenAI. [openai.com/index/introducing-swe-bench-verified](https://openai.com/index/introducing-swe-bench-verified/)
+[^kapoor]: Kapoor S., Stroebl B., Siegel Z. S., Nadgir N., Narayanan A. (2024). *AI Agents That Matter*. Preprint. [arXiv:2407.01502](https://arxiv.org/abs/2407.01502)
+[^hal]: Kapoor S., Stroebl B., Kirgis P., Nadgir N., Siegel Z. S., Wei B. et al. (2025). *Holistic Agent Leaderboard: The Missing Infrastructure for AI Agent Evaluation*. ICLR 2026. [arXiv:2510.11977](https://arxiv.org/abs/2510.11977)
+[^tau1]: Yao S., Shinn N., Razavi P., Narasimhan K. (2024). *τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains*. ICLR 2025. [arXiv:2406.12045](https://arxiv.org/abs/2406.12045)
+[^tau2]: Barres V., Dong H., Ray S., Si X., Narasimhan K. (2025). *τ²-Bench: Evaluating Conversational Agents in a Dual-Control Environment*. Preprint. [arXiv:2506.07982](https://arxiv.org/abs/2506.07982)
+[^repo]: Sierra Research. *tau2-bench*, code repository, MIT license; releases 1.0.0 (“τ³-bench 1.0.0”), 1.0.1 and 2.0.0, and the CHANGELOG. [github.com/sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench), [releases](https://github.com/sierra-research/tau2-bench/releases), [CHANGELOG](https://github.com/sierra-research/tau2-bench/blob/main/CHANGELOG.md)
+[^tauk]: Shi Q., Zytek A., Razavi P., Narasimhan K., Barres V. (2026). *τ-Knowledge: Evaluating Conversational Agents over Unstructured Knowledge*. Preprint. [arXiv:2603.04370](https://arxiv.org/abs/2603.04370)
+[^bfcl]: Patil S. G., Mao H., Yan F., Ji C. C.-J., Suresh V., Stoica I., Gonzalez J. E. (2025). *The Berkeley Function Calling Leaderboard (BFCL): From Tool Use to Agentic Evaluation of Large Language Models*. ICML 2025, PMLR 267:48371–48392. [proceedings.mlr.press/v267/patil25a](https://proceedings.mlr.press/v267/patil25a.html)
+[^gorilla]: Patil S. G., Zhang T., Wang X., Gonzalez J. E. (2024). *Gorilla: Large Language Model Connected with Massive APIs*. NeurIPS 2024. [arXiv:2305.15334](https://arxiv.org/abs/2305.15334)
+[^lfm3card]: Liquid AI. *LFM3-1.7B*, model card, LFM Open License v1.0. [huggingface.co/LiquidAI/LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B)
+[^lfm3tr]: Agarwal M., Amin Tafreshi R., Amini A., Ananthabhotla I., Atif F., Bafna M. et al. (2026). *LFM3 Technical Report*. Preprint. [arXiv:2612.00514](https://arxiv.org/abs/2612.00514)
+[^ifeval]: Zhou J., Lu T., Mishra S., Brahma S., Basu S., Luan Y. et al. (2023). *Instruction-Following Evaluation for Large Language Models*. Preprint. [arXiv:2311.07911](https://arxiv.org/abs/2311.07911)
+[^ifbench]: Pyatkin V., Malik S., Graf V., Ivison H., Huang S., Dasigi P. et al. (2025). *Generalizing Verifiable Instruction Following*. NeurIPS 2025, Datasets and Benchmarks Track. [arXiv:2507.02833](https://arxiv.org/abs/2507.02833)
+[^multiif]: He Y., Jin D., Wang C., Bi C., Mandyam K., Zhang H. et al. (2024). *Multi-IF: Benchmarking LLMs on Multi-Turn and Multilingual Instructions Following*. Preprint. [arXiv:2410.15553](https://arxiv.org/abs/2410.15553)
+[^gpqa]: Rein D., Hou B. L., Stickland A. C., Petty J., Pang R. Y., Dirani J. et al. (2024). *GPQA: A Graduate-Level Google-Proof Q&A Benchmark*. COLM 2024. [arXiv:2311.12022](https://arxiv.org/abs/2311.12022)
+[^hle]: Phan L., Gatti A., Li N., Khoja A., Kim R. et al. (2026). *A benchmark of expert-level academic questions to assess AI capabilities* (Humanity’s Last Exam). Nature 649:1139–1146. [doi:10.1038/s41586-025-09962-4](https://doi.org/10.1038/s41586-025-09962-4), [arXiv:2501.14249](https://arxiv.org/abs/2501.14249)
+[^aaomni]: Jackson D., Keating W., Cameron G., Hill-Smith M. (2025). *AA-Omniscience: Evaluating Cross-Domain Knowledge Reliability in Large Language Models*. Preprint. [arXiv:2511.13029](https://arxiv.org/abs/2511.13029)
+[^lcb]: Jain N., Han K., Gu A., Li W.-D., Yan F., Zhang T. et al. (2025). *LiveCodeBench: Holistic and Contamination Free Evaluation of Large Language Models for Code*. ICLR 2025. [arXiv:2403.07974](https://arxiv.org/abs/2403.07974)
+[^lcbpro]: Zheng Z., Cheng Z., Shen Z., Zhou S., Liu K., He H. et al. (2025). *LiveCodeBench Pro: How Do Olympiad Medalists Judge LLMs in Competitive Programming?* Preprint. [arXiv:2506.11928](https://arxiv.org/abs/2506.11928)
+[^scicode]: Tian M., Gao L., Zhang S. D., Chen X., Fan C., Guo X. et al. (2024). *SciCode: A Research Coding Benchmark Curated by Scientists*. NeurIPS 2024, Datasets and Benchmarks Track. [arXiv:2407.13168](https://arxiv.org/abs/2407.13168)
+[^toolsandbox]: Lu J., Holleis T., Zhang Y., Aumayer B., Nan F., Bai H. et al. (2025). *ToolSandbox: A Stateful, Conversational, Interactive Evaluation Benchmark for LLM Tool Use Capabilities*. Findings of ACL, NAACL 2025, pp. 1160–1183. [arXiv:2408.04682](https://arxiv.org/abs/2408.04682)
+[^claweval]: Ye B., Li R., Yang Q., Liu Y., Yao L., Lv H. et al. (2026). *Claw-Eval: Towards Trustworthy Evaluation of Autonomous Agents*. Preprint. [arXiv:2604.06132](https://arxiv.org/abs/2604.06132)
+[^eog]: Malay S. K. R., Nayak S., Davasam S., Sunkara S., Rajeswar S. (2026). *EnterpriseOps-Gym: Environments and Evaluations for Stateful Agentic Planning and Tool Use in Enterprise Settings*. ICML 2026, PMLR 306:85969–86001. [arXiv:2603.13594](https://arxiv.org/abs/2603.13594)
+[^autobench]: Shepard D., Salimans R. (2026). *AutomationBench*. Preprint. [arXiv:2604.18934](https://arxiv.org/abs/2604.18934)
+[^bielik3]: Ociepa K., Flis Ł., Kinas R., Wróbel K., Gwoździej A. (2025). *Bielik 11B v3: Multilingual Large Language Model for European Languages*. Preprint. [arXiv:2601.11579](https://arxiv.org/abs/2601.11579)
+[^bielik2]: Ociepa K., Flis Ł., Wróbel K., Gwoździej A., Kinas R. (2025). *Bielik 11B v2 Technical Report*. Preprint. [arXiv:2505.02410](https://arxiv.org/abs/2505.02410)
+[^card31]: SpeakLeash. *Bielik-11B-v3.1-Instruct*, model card, Apache 2.0 license. [huggingface.co/speakleash/Bielik-11B-v3.1-Instruct](https://huggingface.co/speakleash/Bielik-11B-v3.1-Instruct)
+[^bielik32]: Ociepa K., Flis Ł., Wróbel K., Gwoździej A., Jezierski K., Ciuciura I. (2026). *Bielik 11B v3.2: Multilingual Continual Pre-training and Post-training for European Languages*. Preprint. [arXiv:2612.10041](https://arxiv.org/abs/2612.10041)
+[^lfm2]: Liquid AI Team: Amini A., Banaszak A., Benoit H., Böök A., Dakhran T., Duong S. et al. (2025). *LFM2 Technical Report*. Preprint. [arXiv:2511.23404](https://arxiv.org/abs/2511.23404)
+[^inspect]: UK AI Security Institute (2024). *Inspect AI: Framework for Large Language Model Evaluations*, software, MIT license. [github.com/UKGovernmentBEIS/inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai)
+[^bfclcode]: BFCL scoring code (gorilla), file `base_oss_handler.py` in `model_handler/local_inference/`, a response limit of 4,096 tokens for open models, at commit `56d7a7c` (BFCL V3, directory `bfcl/`) and `6ea5797` (BFCL V4, directory `bfcl_eval/`). [github.com/ShishirPatil/gorilla](https://github.com/ShishirPatil/gorilla)
+[^wilson]: Wilson E. B. (1927). *Probable Inference, the Law of Succession, and Statistical Inference*. Journal of the American Statistical Association 22(158):209–212. [doi:10.1080/01621459.1927.10502953](https://doi.org/10.1080/01621459.1927.10502953)
+[^miller]: Miller E. (2024). *Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations*. Preprint. [arXiv:2411.00640](https://arxiv.org/abs/2411.00640)
+[^sign]: Dixon W. J., Mood A. M. (1946). *The Statistical Sign Test*. Journal of the American Statistical Association 41(236):557–566. [doi:10.1080/01621459.1946.10501898](https://doi.org/10.1080/01621459.1946.10501898)
+[^mcnemar]: McNemar Q. (1947). *Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages*. Psychometrika 12(2):153–157. [doi:10.1007/BF02295996](https://doi.org/10.1007/BF02295996)
+[^saber]: Cuadron A., Yu P., Liu Y., Gupta A. (2025). *SABER: Small Actions, Big Errors — Safeguarding Mutating Steps in LLM Agents*. Preprint. [arXiv:2512.07850](https://arxiv.org/abs/2512.07850)
+[^litellm]: LiteLLM 1.81.11, the version pinned by tau2-bench 1.0.1, `litellm/main.py`, a default timeout of 600 s when the call does not give its own. [github.com/BerriAI/litellm](https://github.com/BerriAI/litellm)
+[^inspecttimeout]: Inspect AI 0.3.289, `src/inspect_ai/_util/http_defaults.py`, a default HTTP request timeout of 600 s (`DEFAULT_REQUEST_TIMEOUT`), changed with the `INSPECT_HTTP_REQUEST_TIMEOUT` variable. [github.com/UKGovernmentBEIS/inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai)
+[^ifstruct]: Liquid AI (June 30, 2026). *IFStruct: Measuring structured-output compliance*, blog post and code repository. [liquid.ai/blog/ifstruct-v1.0](https://www.liquid.ai/blog/ifstruct-v1.0), [github.com/Liquid4All/ifstruct](https://github.com/Liquid4All/ifstruct)

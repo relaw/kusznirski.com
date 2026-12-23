@@ -1282,7 +1282,7 @@ h3 {
 
 .bars {
 	display: grid;
-	grid-template-columns: max-content minmax(6rem, 1fr) max-content;
+	grid-template-columns: minmax(0, max-content) minmax(6rem, 1fr) max-content;
 	gap: 0.6rem 1rem;
 	align-items: center;
 	font-size: 0.9375rem;
