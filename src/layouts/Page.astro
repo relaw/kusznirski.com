@@ -7,13 +7,14 @@ interface Props {
 	locale: Locale;
 	current: 'home' | 'notes' | 'none';
 	alternates: Partial<Record<Locale, string>>;
+	plainText?: string;
 	title?: string;
 	description?: string;
 	article?: { published: Date; modified?: Date };
 	noindex?: boolean;
 }
 
-const { locale, current, alternates, title, article, noindex = false } = Astro.props;
+const { locale, current, alternates, title, article, plainText, noindex = false } = Astro.props;
 const t = ui[locale];
 const description = Astro.props.description ?? t.description[0];
 const pageTitle = title ? `${title} · ${AUTHOR}` : `${AUTHOR} · ${t.role.split(' · ')[0]}`;
@@ -26,7 +27,6 @@ const home = href(locale);
 const links = [
 	{ id: 'projects', label: t.nav.projects, path: `${home}#projects` },
 	{ id: 'notes', label: t.nav.notes, path: href(locale, '/notes/') },
-	{ id: 'about', label: t.nav.about, path: `${home}#about` },
 ];
 const sectionPath = current === 'notes' ? '/notes/' : '/';
 const year = new Date().getUTCFullYear();
@@ -47,6 +47,7 @@ const ogImage = absolute(article ? `/og${Astro.url.pathname.replace(/\/$/, '')}.
 		</script>
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="sitemap" href="/sitemap-index.xml" />
+		{plainText && <link rel="alternate" type="text/plain" href={absolute(plainText)} />}
 		<link rel="alternate" type="application/rss+xml" title={AUTHOR} href={absolute(href(locale, '/rss.xml'))} />
 		<Font cssVariable="--font-sans" preload={preload} />
 		<Font cssVariable="--font-code" />
@@ -136,9 +137,6 @@ const ogImage = absolute(article ? `/og${Astro.url.pathname.replace(/\/$/, '')}.
 			<div class="wrap">
 				<span>© {year} {AUTHOR}</span>
 				<span>{t.footer}</span>
-				<span class="footer-links">
-					<a href={href(locale, '/rss.xml')}>RSS</a>
-				</span>
 			</div>
 		</footer>
 		<script is:inline>

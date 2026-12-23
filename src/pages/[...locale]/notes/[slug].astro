@@ -31,11 +31,6 @@ const { Content, headings } = await render(note.entry);
 const sections = headings.filter(
 	(heading) => heading.depth === 2 && heading.slug !== 'footnote-label',
 );
-const words = (note.entry.body ?? '')
-	.replace(/^import .*$/gm, '')
-	.replace(/<[^>]+>/g, ' ')
-	.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
-const minutes = Math.max(1, Math.round(words / 200));
 const number = noteNumber(note);
 const year = pubDate.getUTCFullYear();
 const url = new URL(noteHref(note), Astro.site).href;
@@ -59,6 +54,7 @@ const alternates = Object.fromEntries(
 	locale={locale}
 	current="notes"
 	alternates={alternates}
+	plainText={href(locale, `/notes/${slug}.txt`)}
 	title={title}
 	description={description}
 	article={{ published: pubDate, modified: updatedDate }}
@@ -82,7 +78,7 @@ const alternates = Object.fromEntries(
 						</span>
 					)
 				}
-				<span>{minutes} {t.reading}</span>
+				<span>{note.minutes} {t.reading}</span>
 			</p>
 			<p class="byline">
 				{
@@ -100,7 +96,6 @@ const alternates = Object.fromEntries(
 						</span>
 					)
 				}
-				<a href={href(locale, `/notes/${slug}.txt`)}>{t.plainText}</a>
 			</p>
 		</header>
 

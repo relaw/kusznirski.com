@@ -860,20 +860,6 @@ h3 {
 	padding: 2rem 0 3rem;
 }
 
-.footer-links {
-	display: flex;
-	gap: 1.25rem;
-}
-
-.footer a {
-	color: var(--muted);
-	text-decoration: none;
-}
-
-.footer a:hover {
-	color: var(--text);
-}
-
 /* notes: a column of about seventy characters, notes in the margin, contents in a rail */
 
 .paper {

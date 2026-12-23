@@ -9,6 +9,18 @@ export interface Note {
 	entry: Entry;
 	draft: boolean;
 	translations: Locale[];
+	minutes: number;
+}
+
+const WORDS_PER_MINUTE = 200;
+
+function wordCount(body: string): number {
+	const prose = body
+		.replace(/^import .*$/gm, '')
+		.replace(/^\[\^[^\]]+\]:.*$/gm, '')
+		.replace(/<svg[\s\S]*?<\/svg>/g, '')
+		.replace(/<[^>]+>/g, ' ');
+	return prose.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
 }
 
 export async function allNotes(): Promise<Note[]> {
@@ -38,8 +50,16 @@ export async function allNotes(): Promise<Note[]> {
 		}
 	}
 
+	// Languages differ in words per sentence, so every translation shows the same averaged time.
+	const minutes = (slug: string) => {
+		const counts = parsed.filter((note) => note.slug === slug).map((note) => wordCount(note.entry.body ?? ''));
+		const average = counts.reduce((sum, count) => sum + count, 0) / counts.length;
+		return Math.max(1, Math.round(average / WORDS_PER_MINUTE));
+	};
+
 	return parsed.map((note) => ({
 		...note,
+		minutes: minutes(note.slug),
 		translations: locales.filter((locale) =>
 			parsed.some((other) => other.slug === note.slug && other.locale === locale),
 		),

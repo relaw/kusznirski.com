@@ -31,7 +31,7 @@ type Area = 'evaluation' | 'models' | 'hackathon';
 
 interface Strings {
 	skip: string;
-	nav: { projects: string; notes: string; about: string; languages: string };
+	nav: { projects: string; notes: string; languages: string };
 	role: string;
 	headline: string;
 	lead: string;
@@ -50,7 +50,6 @@ interface Strings {
 	noNotes: string;
 	note: string;
 	alsoIn: string;
-	plainText: string;
 	abstract: string;
 	contents: string;
 	draft: string;
@@ -67,7 +66,7 @@ interface Strings {
 export const ui: Record<Locale, Strings> = {
 	en: {
 		skip: 'Skip to content',
-		nav: { projects: 'Projects', notes: 'Notes', about: 'About', languages: 'Language' },
+		nav: { projects: 'Projects', notes: 'Notes', languages: 'Language' },
 		role: 'AI researcher and engineer · GPU infrastructure · evaluation · robotics',
 		headline: 'I build and test AI systems, from infrastructure and training to model evaluation.',
 		lead: 'I work with language models, agents and humanoid robots. I set up GPU infrastructure and training pipelines, distil models and run benchmarks that hold up under audit.',
@@ -101,7 +100,6 @@ export const ui: Record<Locale, Strings> = {
 		noNotes: 'Nothing published yet.',
 		note: 'Note',
 		alsoIn: 'Other languages',
-		plainText: 'Plain text',
 		abstract: 'Abstract',
 		contents: 'Contents',
 		draft: 'Draft',
@@ -116,7 +114,7 @@ export const ui: Record<Locale, Strings> = {
 	},
 	pl: {
 		skip: 'Przejdź do treści',
-		nav: { projects: 'Projekty', notes: 'Notatki', about: 'O stronie', languages: 'Język' },
+		nav: { projects: 'Projekty', notes: 'Notatki', languages: 'Język' },
 		role: 'Badacz i inżynier AI · infrastruktura GPU · ewaluacja · robotyka',
 		headline: 'Buduję i sprawdzam systemy AI, od infrastruktury i treningu po ewaluację modeli.',
 		lead: 'Pracuję z modelami językowymi, agentami i robotami humanoidalnymi. Stawiam infrastrukturę GPU i pipeline’y treningu, destyluję modele i prowadzę benchmarki, które wytrzymują audyt.',
@@ -150,7 +148,6 @@ export const ui: Record<Locale, Strings> = {
 		noNotes: 'Jeszcze nic nie opublikowano.',
 		note: 'Notatka',
 		alsoIn: 'Inne języki',
-		plainText: 'Czysty tekst',
 		abstract: 'Streszczenie',
 		contents: 'Spis treści',
 		draft: 'Szkic',
@@ -165,7 +162,7 @@ export const ui: Record<Locale, Strings> = {
 	},
 	uk: {
 		skip: 'Перейти до змісту',
-		nav: { projects: 'Проєкти', notes: 'Нотатки', about: 'Про сайт', languages: 'Мова' },
+		nav: { projects: 'Проєкти', notes: 'Нотатки', languages: 'Мова' },
 		role: 'Дослідник та інженер ШІ · інфраструктура GPU · оцінювання · робототехніка',
 		headline: 'Будую та перевіряю системи ШІ, від інфраструктури й навчання до оцінювання моделей.',
 		lead: 'Працюю з мовними моделями, агентами й гуманоїдними роботами. Розгортаю інфраструктуру GPU і пайплайни навчання, дистилюю моделі та проводжу бенчмарки, що витримують аудит.',
@@ -199,7 +196,6 @@ export const ui: Record<Locale, Strings> = {
 		noNotes: 'Ще нічого не опубліковано.',
 		note: 'Нотатка',
 		alsoIn: 'Інші мови',
-		plainText: 'Простий текст',
 		abstract: 'Анотація',
 		contents: 'Зміст',
 		draft: 'Чернетка',
