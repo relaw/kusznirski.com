@@ -136,6 +136,8 @@ Modele porównujemy parami, na tych samych zadaniach, co mocno zmniejsza warianc
 
 Przedział opisuje tylko dobór zadań. Drugie źródło rozrzutu to sam przebieg. Bielik v3.2 przy temperaturze 0,6 z rozumowaniem dostał na tych samych 198 pytaniach GPQA Diamond w czterech przebiegach 53,5%, 55,6%, 50,5% i 52,5%. Odchylenie standardowe to 2,1 pp, a bez rozumowania, przy tej samej temperaturze, 1,8 pp. Temperatura 0 nie daje gwarancji powtórzenia, bo serwer pod obciążeniem nie odtwarza generacji. Powtórka SciCode na nowej, tak samo ustawionej maszynie, choć z dłuższym limitem klienta, zaliczyła 33 kroki z 288 zamiast 41, czyli 11,5% wobec 14,2%. Pięć kroków różnicy to zwykła zmienność, a trzy to pętle w dwóch problemach, które w powtórce przepełniły kontekst kolejnych kroków. Cztery przebiegi to mało na dokładny szacunek szumu, ale rząd wielkości widać. Różnicy mniejszej niż 2 do 3 pp jeden przebieg nie rozstrzyga, nawet na tych samych zadaniach.
 
+Wpływ zmiany karty sprawdziliśmy osobno. Ten sam mały model, spoza porównań w tej notatce, przeszedł 541 zadań IFEval na RTX 3090 i na H200, z vLLM 0.34.0, tymi samymi ustawieniami i przy temperaturze 0. Wyszło 60,6% i 58,8%. Różnica −1,8 pp nie jest istotna, bo jej 95-procentowy przedział liczony po zadaniach [−4,4; +0,6] obejmuje zero. Ocenę zmieniło jednak 48 zadań, 29 na gorszą i 19 na lepszą. Podobna średnia nie znaczy więc, że zgadzają się oceny pojedynczych zadań. Po jednym przebiegu na każdej karcie nie da się też powiedzieć, ile z tych zmian robi karta, a ile zwykła powtórka.
+
 Obok każdego wyniku τ²-bench stoi **agent kontrolny**, który nic nie robi. Od razu przekazuje rozmowę konsultantowi i niczego nie zmienia w bazie. Zadanie, które zalicza taki agent, nie sprawdza żadnej umiejętności.
 
 ## Czym jest bramka jakości
@@ -281,6 +283,8 @@ W grudniu potok dostał nowe biblioteki i kod kilkunastu nowych benchmarków. Tr
 To błąd 8 w nowym miejscu. Inspect AI czeka na odpowiedź serwera domyślnie 600 sekund, a potem wysyła to samo zapytanie od nowa[^inspecttimeout]. Nasza bramka z listopada pilnowała limitu w τ²-bench, a tej biblioteki nie widziała.
 
 Tym razem skutek był duży. Pod obciążeniem vLLM nie odtwarza tej samej generacji nawet przy temperaturze 0. To samo pytanie GPQA potrafi u Bielika v3.2 raz skończyć się pętlą do końca okna, a raz odpowiedzią po kilku tysiącach tokenów. Porzucenie odpowiedzi po 600 sekundach i ponowienie zapytania losowało więc tak długo, aż trafiło na odpowiedź bez pętli. W pierwszym przebiegu GPQA Diamond klient porzucił 819 generacji w 88 pytaniach i wyszło 47,5%. Ten sam model z limitem dłuższym niż każda generacja ma 31,3%. Na tych samych pytaniach stary przebieg był lepszy w 41, a gorszy w 9 (test znaków, p = 5,6·10⁻⁶). Przebiegi różniły się też kartą i obciążeniem. Z 70 pytań, które czysty przebieg kończy pętlą, a stary odpowiedzią, 50 to pytania z porzuconymi generacjami. Pozostałe 20 to zwykła zmienność pętli przy temperaturze 0. Większość różnicy robi więc losowanie do skutku. W IFEval dwa przebiegi Bielika v3.2 oceniły po 20 próbek na odpowiedzi z kolejnego podejścia i oba unieważniliśmy.
+
+Widać to po podzieleniu pytań na dwie grupy. Na 124 pytaniach, które czysty przebieg kończy, stary zaliczył 60, a czysty 62. Na pozostałych 74 czysty pisze do końca okna i nie zalicza żadnego, a stary zaliczył 34. Cała przewaga starego przebiegu bierze się więc z pytań, których model w czystym przebiegu nie kończy. W jednym z nich powtórzył zdanie „Let me think about the actual structure.” 557 razy i zapełnił okno 32 768 tokenów bez odpowiedzi. W starym przebiegu klient porzucił to samo pytanie cztery razy. Piąta próba odpowiedziała poprawnie i tylko ona weszła do wyniku.
 
 > Ponowienie zapytania wygląda na drobną sprawę sieciową. Przy modelu, który czasem się zapętla, staje się wyborem najlepszej z kilku prób.
 
@@ -461,6 +465,14 @@ W telecom narzędzia diagnostyczne, takie jak `check_network_status`, ma tylko k
 Przy temperaturze 0 Bielik v3.2 łatwo wpada w pętlę i pisze do końca okna. W GPQA Diamond kończy tak 37% odpowiedzi, a przy temperaturze 0,6 z top_p 0,95 od 0,5 do 3%. Pętla jest zachowaniem modelu przy danym sposobie dekodowania. Błędem potoku staje się dopiero wtedy, gdy klient ją ukryje, jak w błędzie 13.
 
 Sposób dekodowania jest też częścią pomiaru. Ten sam Bielik v3.2 przy temperaturze 0,6 z rozumowaniem ma w LiveCodeBench v6 o 37,4 pp więcej niż przy 0 bez rozumowania [31,4; 43,4], w GPQA Diamond o 21,7 pp więcej [15,4; 28,0], a w IFEval tyle samo, +0,7 pp [−3,1; +4,6]. Porównanie dwóch modeli w różnych ustawieniach mówi więc o ustawieniach tyle samo co o modelach.
+
+### Kod, którego ocena nie odczytała
+
+W LiveCodeBench v6 kod oceny autorów bierze program tylko z bloku kodu, który ma znacznik na początku i na końcu, a prompt prosi o taki format. W 165 z 500 odpowiedzi Bielika v3.1 nie znalazł programu i wszystkie policzył jako porażki. Taka liczba wygląda na błąd parsera, więc przeczytaliśmy te odpowiedzi. Kod jest w każdej. W 148 brakuje znacznika otwierającego blok, a w 17 obu. Liczba tokenów zapisana przez serwer zgadza się z zapisanym tekstem, więc znacznik nie zginął po drodze. Pominął go model, głównie w zadaniach z podanym szkieletem klasy, których jest wśród tych odpowiedzi 150.
+
+Na kopii danych odczytaliśmy kod z tych 165 odpowiedzi i uruchomiliśmy na nim te same testy. Przeszły 32 programy, a surowy wynik na próbie wzrósłby z 8,8% do 15,2%. Pozostałe 335 ocen wyszło tak samo jak za pierwszym razem. Oficjalna ocena nie zobaczyła więc 32 z 76 poprawnych programów. Zostawiamy wynik oficjalny, bo model nie dotrzymał formatu, o który prosił prompt. Mówi on jednak o programowaniu i o formacie naraz.
+
+U Bielika v3.2 ten sam licznik pokazuje 47 z 1055 odpowiedzi, a przyczyna jest inna. Wszystkie 47 to odpowiedzi ucięte na końcu okna. Jeden objaw ma więc dwie przyczyny, a sam wynik ich nie rozróżnia. Dlatego obok wyniku warto podać, z ilu odpowiedzi kod oceny nic nie odczytał.
 
 ## Co pokazał sprawdzony potok
 
@@ -666,6 +678,7 @@ Bez tych zasad różnica w tabeli może pochodzić z potoku. Zespół widzi wted
 - jeden build serwera i jeden model klienta w całym przebiegu;
 - ucięcia policzone po tokenach, a nie po `finish_reason`;
 - liczba rozmów przerwanych błędem modelu i zapisanych bez treści podana przy wyniku;
+- liczba odpowiedzi, z których kod oceny nic nie odczytał, podana przy wyniku, a przyczyna ustalona na surowych odpowiedziach;
 - wynik na zadaniach, których kontrolny nie zalicza, podany obok;
 - wynik przeliczony niezależnym skryptem, na kopii danych, i zgodny z nakładką i metodą autorów.
 

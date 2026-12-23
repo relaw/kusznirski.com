@@ -136,6 +136,8 @@ We compare models in pairs, on the same tasks, which greatly reduces the varianc
 
 The interval describes only the choice of tasks. The second source of spread is the run itself. Bielik v3.2 at temperature 0.6 with reasoning scored 53.5%, 55.6%, 50.5% and 52.5% in four runs on the same 198 GPQA Diamond questions. The standard deviation is 2.1 pp, and without reasoning, at the same temperature, 1.8 pp. Temperature 0 does not guarantee a repeat, because a server under load does not reproduce a generation. A rerun of SciCode on a new machine configured the same way, though with a longer client timeout, passed 33 steps of 288 instead of 41, that is 11.5% against 14.2%. Five steps of the difference are ordinary variability, and three are loops in two problems that overflowed the context of later steps in the rerun. Four runs are too few for a precise estimate of the noise, but they show its order of magnitude. A single run does not settle a difference smaller than 2 to 3 pp, even on the same tasks.
 
+We checked the effect of changing the GPU separately. The same small model, not one of those compared in this note, ran the 541 IFEval tasks on an RTX 3090 and on an H200, with vLLM 0.34.0, the same settings and temperature 0. The scores were 60.6% and 58.8%. The difference of −1.8 pp is not significant, because its 95% interval over tasks [−4.4, +0.6] includes zero. Yet 48 tasks changed their result, 29 for the worse and 19 for the better. A similar average therefore does not mean that the results of individual tasks agree. Nor can one run on each GPU tell how much of this comes from the GPU and how much from an ordinary rerun.
+
 Next to every τ²-bench score stands a **control agent** that does nothing. It immediately transfers the conversation to a human agent and changes nothing in the database. A task that such an agent passes tests no skill.
 
 ## What a quality gate is
@@ -281,6 +283,8 @@ In December the pipeline got new libraries and the code of a dozen or so new ben
 This is error 8 in a new place. Inspect AI waits 600 seconds for the server’s response by default and then sends the same request again[^inspecttimeout]. Our November gate guarded the timeout in τ²-bench and did not see this library.
 
 This time the effect was large. Under load vLLM does not reproduce the same generation even at temperature 0. For Bielik v3.2 the same GPQA question can end once in a loop to the end of the window and once in an answer after a few thousand tokens. Abandoning the response after 600 seconds and retrying the request therefore kept resampling until it hit a response without a loop. In the first GPQA Diamond run the client abandoned 819 generations across 88 questions and the score came out at 47.5%. The same model with a timeout longer than every generation has 31.3%. On the same questions the old run was better on 41 and worse on 9 (sign test, p = 5.6·10⁻⁶). The runs also differed in GPU and in load. Of the 70 questions that the clean run ends in a loop and the old run in an answer, 50 are questions with abandoned generations. The other 20 are the ordinary variability of loops at temperature 0. Most of the difference therefore comes from resampling until success. In IFEval two Bielik v3.2 runs each scored 20 samples on a response from a later attempt, and we invalidated both.
+
+Splitting the questions into two groups shows it. On the 124 questions that the clean run finishes, the old run got 60 right and the clean run 62. On the other 74 the clean run writes to the end of the window and gets none right, while the old run got 34. The whole advantage of the old run therefore comes from questions that the model does not finish in the clean run. In one of them it repeated the sentence “Let me think about the actual structure.” 557 times and filled the window of 32,768 tokens without an answer. In the old run the client abandoned the same question four times. The fifth attempt answered correctly, and it alone entered the score.
 
 > Retrying a request looks like a minor networking matter. With a model that sometimes loops, it becomes picking the best of several attempts.
 
@@ -461,6 +465,14 @@ On telecom the diagnostic tools, such as `check_network_status`, belong only to 
 At temperature 0 Bielik v3.2 easily falls into a loop and writes to the end of the window. On GPQA Diamond 37% of its responses end this way, and at temperature 0.6 with top_p 0.95 from 0.5 to 3%. A loop is model behavior under a given decoding method. It becomes a pipeline error only when the client hides it, as in error 13.
 
 The decoding method is also part of the measurement. The same Bielik v3.2 at temperature 0.6 with reasoning scores 37.4 pp more on LiveCodeBench v6 than at 0 without reasoning [31.4, 43.4], 21.7 pp more on GPQA Diamond [15.4, 28.0], and the same on IFEval, +0.7 pp [−3.1, +4.6]. A comparison of two models in different settings therefore says as much about the settings as about the models.
+
+### Code the scorer did not read
+
+In LiveCodeBench v6 the authors’ scoring code takes the program only from a code block with both an opening and a closing fence, and the prompt asks for that format. In 165 of 500 responses from Bielik v3.1 it found no program and counted them all as failures. A number like that looks like a parser error, so we read the responses. There is code in every one. In 148 the opening fence is missing, and in 17 both are. The token count recorded by the server matches the saved text, so the fence was not lost along the way. The model left it out, mostly on tasks that come with a class skeleton, which account for 150 of these responses.
+
+On a copy of the data we read the code from these 165 responses and ran the same tests on it. Of these, 32 programs passed, and the raw score on the sample would rise from 8.8% to 15.2%. The other 335 results came out the same as the first time. The official scoring therefore did not see 32 of 76 correct programs. We keep the official score, because the model did not follow the format the prompt asked for. But that score measures programming and formatting at once.
+
+For Bielik v3.2 the same counter shows 47 of 1,055 responses, and the cause is different. All 47 are responses cut off at the end of the window. One symptom thus has two causes, and the score alone does not tell them apart. That is why it is worth reporting, next to the score, how many responses the scoring code could not read.
 
 ## What the verified pipeline showed
 
@@ -666,6 +678,7 @@ Without these rules a difference in the table may come from the pipeline. The te
 - one server build and one simulated-user model throughout the run;
 - truncations counted by tokens, not by `finish_reason`;
 - the number of conversations interrupted by a model error and saved without content reported with the score;
+- the number of responses the scoring code could not read, reported with the score, and the cause established from the raw responses;
 - the score on the tasks the control agent does not pass reported alongside;
 - the score recomputed by an independent script, on a copy of the data, and in agreement with the harness and the authors’ method.
 
