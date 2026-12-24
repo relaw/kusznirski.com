@@ -286,7 +286,9 @@ This time the effect was large. Under load vLLM does not reproduce the same gene
 
 Splitting the questions into two groups shows it. On the 124 questions that the clean run finishes, the old run got 60 right and the clean run 62. On the other 74 the clean run writes to the end of the window and gets none right, while the old run got 34. The whole advantage of the old run therefore comes from questions that the model does not finish in the clean run. In one of them it repeated the sentence “Let me think about the actual structure.” 557 times and filled the window of 32,768 tokens without an answer. In the old run the client abandoned the same question four times. The fifth attempt answered correctly, and it alone entered the score.
 
-> Retrying a request looks like a minor networking matter. With a model that sometimes loops, it becomes picking the best of several attempts.
+**Did a missing answer count as correct?** No. In neither of these two runs did the scorer pass an empty or truncated response. In the old run the client stopped waiting, so only an attempt that fit within the limit reached the scorer, right or wrong. In the clean run every request ran to the end, so a loop reached the scorer too and counted as a failure. The table showed only the score, not the abandoned attempts. Their number is visible only in the run log, and we did not save their content. The old score therefore measured the model together with hidden retries.
+
+> Retrying a request looks like a minor networking matter. With a model that sometimes loops, it becomes resampling until an attempt fits within the limit.
 
 **Gate.** A test rejects every Inspect AI module that does not set an explicit timeout, and checks that the installed version of the library reads that timeout. The proxy counts abandoned requests, and every abandonment is a hard alarm that stops the queue.
 

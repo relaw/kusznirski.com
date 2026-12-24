@@ -286,7 +286,9 @@ Tym razem skutek był duży. Pod obciążeniem vLLM nie odtwarza tej samej gener
 
 Widać to po podzieleniu pytań na dwie grupy. Na 124 pytaniach, które czysty przebieg kończy, stary zaliczył 60, a czysty 62. Na pozostałych 74 czysty pisze do końca okna i nie zalicza żadnego, a stary zaliczył 34. Cała przewaga starego przebiegu bierze się więc z pytań, których model w czystym przebiegu nie kończy. W jednym z nich powtórzył zdanie „Let me think about the actual structure.” 557 razy i zapełnił okno 32 768 tokenów bez odpowiedzi. W starym przebiegu klient porzucił to samo pytanie cztery razy. Piąta próba odpowiedziała poprawnie i tylko ona weszła do wyniku.
 
-> Ponowienie zapytania wygląda na drobną sprawę sieciową. Przy modelu, który czasem się zapętla, staje się wyborem najlepszej z kilku prób.
+**Czy brak odpowiedzi liczył się jako poprawny?** Nie. W żadnym z tych dwóch przebiegów ocena nie zaliczyła odpowiedzi pustej ani uciętej. W starym klient przerywał czekanie, więc do oceny trafiała tylko próba, która zmieściła się w limicie, dobra albo zła. W czystym każde zapytanie dobiegało końca, więc pętla też trafiała do oceny i liczyła się jako porażka. Tabela pokazywała tylko wynik, bez porzuconych prób. Ich liczbę widać dopiero w dzienniku przebiegu, a treści nie zapisaliśmy. Stary wynik mierzył więc model razem z ukrytymi ponowieniami.
+
+> Ponowienie zapytania wygląda na drobną sprawę sieciową. Przy modelu, który czasem się zapętla, staje się losowaniem aż do próby, która zmieści się w limicie.
 
 **Bramka.** Test odmawia każdemu modułowi na Inspect AI, który nie ustawia jawnego limitu, i sprawdza, że zainstalowana wersja biblioteki ten limit czyta. Pośrednik liczy porzucone zapytania, a każde porzucenie to twardy alarm, który zatrzymuje kolejkę.
 
