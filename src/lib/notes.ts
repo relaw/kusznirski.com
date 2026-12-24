@@ -1,5 +1,6 @@
 import { type CollectionEntry, getCollection } from 'astro:content';
 import { type Locale, href, isLocale, locales } from '../i18n';
+import { translationMismatches } from './translations';
 
 type Entry = CollectionEntry<'notes'> | CollectionEntry<'drafts'>;
 
@@ -47,6 +48,26 @@ export async function allNotes(): Promise<Note[]> {
 		const sibling = parsed.find((other) => other.slug === slug && other.entry.data.no !== entry.data.no);
 		if (sibling) {
 			throw new Error(`Translations of "${slug}" disagree on the note number`);
+		}
+	}
+
+	if (import.meta.env.PROD) {
+		const problems = parsed.flatMap((note) => {
+			const original = parsed.find((other) => other.slug === note.slug);
+			if (!original || original === note) return [];
+			const dates = ['pubDate', 'updatedDate'] as const;
+			return [
+				...dates
+					.filter((key) => original.entry.data[key]?.valueOf() !== note.entry.data[key]?.valueOf())
+					.map((key) => `${original.locale} and ${note.locale} differ in ${key}`),
+				...translationMismatches(
+					{ locale: original.locale, body: original.entry.body ?? '' },
+					{ locale: note.locale, body: note.entry.body ?? '' },
+				),
+			].map((problem) => `${note.slug}: ${problem}`);
+		});
+		if (problems.length) {
+			throw new Error(`Translations are out of sync\n${problems.join('\n')}`);
 		}
 	}
 

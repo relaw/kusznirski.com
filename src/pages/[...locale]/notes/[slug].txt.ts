@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { AUTHOR_SHORT, SITE, defaultLocale, ui } from '../../../i18n';
+import { wilson } from '../../../lib/wilson';
 import { type Note, allNotes, isoDate, noteHref, noteNumber } from '../../../lib/notes';
 
 const WIDTH = 72;
@@ -22,17 +23,24 @@ function numbers(block: string, key: string): string[] {
 	return [...block.matchAll(new RegExp(`${key}: ('[^']*'|[\\d.]+)`, 'g'))].map((match) => match[1].replace(/'/g, ''));
 }
 
+const ENTITIES: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&nbsp;': ' ', '&amp;': '&' };
+
+function columns(labels: string[], values: string[]): string {
+	const width = Math.max(...labels.map((label) => label.length));
+	return labels.map((label, index) => `    ${label.padEnd(width)}  ${values[index]}`).join('\n');
+}
+
 function plain(body: string, locale: string): string {
 	let figure = 0;
+	const decimal = (value: string) => (locale === 'en' ? value : value.replace('.', ','));
 	return body
 		.replace(/^import .*$/gm, '')
-		.replace(/<svg[\s\S]*?<\/svg>/g, '')
+		.replace(/<svg([^>]*)>[\s\S]*?<\/svg>/g, (_, attributes: string) => attribute(attributes, 'aria-label') ?? '')
 		.replace(/<Bars[\s\S]*?\/>/g, (block) => {
-			const labels = numbers(block, 'label');
-			const values = numbers(block, 'value');
-			const width = Math.max(...labels.map((label) => label.length));
-			const decimal = (value: string) => (locale === 'en' ? value : value.replace('.', ','));
-			return labels.map((label, index) => `    ${label.padEnd(width)}  ${decimal(values[index])}%`).join('\n');
+			return columns(
+				numbers(block, 'label'),
+				numbers(block, 'value').map((value) => `${decimal(value)}%`),
+			);
 		})
 		.replace(/<Pipeline[\s\S]*?\/>/g, (block) => {
 			const stages = [...block.matchAll(/label: '([^']*)', errors: \[([^\]]*)\]/g)];
@@ -40,12 +48,23 @@ function plain(body: string, locale: string): string {
 			const total = attribute(block, 'total');
 			return [...stages.map((stage) => `    ${stage[1].padEnd(width)}  ${stage[2].trim() || '–'}`), '', `    ${total}`].join('\n');
 		})
-		.replace(/<(Uncertainty|CallStorm)[\s\S]*?\/>/g, '')
+		.replace(/<CallStorm[\s\S]*?\/>/g, (block) => columns(numbers(block, 'label'), numbers(block, 'value')))
+		.replace(/<Uncertainty[\s\S]*?\/>/g, (block) => {
+			const scores = numbers(block, 'score');
+			const tasks = numbers(block, 'tasks');
+			const rows = scores.map((score, index) => {
+				const [low, high] = wilson(Number(score) / 100, Number(tasks[index]));
+				const [from, to] = [low, high].map((share) => decimal((share * 100).toFixed(1)));
+				return `${decimal(Number(score).toFixed(1))}%  (${from}–${to}%)`;
+			});
+			return columns(numbers(block, 'label'), rows);
+		})
 		.replace(/<Figure([^>]*)>/g, (tag) => {
 			figure += 1;
 			return `[${FIGURE[locale] ?? 'Fig.'} ${figure}. ${attribute(tag, 'caption') ?? ''}]\n`;
 		})
 		.replace(/<\/?(Figure|Callout|div)[^>]*>/g, '')
+		.replace(/&(?:lt|gt|nbsp|amp);/g, (entity) => ENTITIES[entity])
 		.replace(/\n{3,}/g, '\n\n')
 		.trim();
 }
