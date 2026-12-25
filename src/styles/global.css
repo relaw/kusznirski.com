@@ -973,6 +973,8 @@ h3 {
 .digest-nav {
 	display: flex;
 	align-items: center;
+	gap: 0.25rem;
+	margin-right: -0.4rem;
 	color: var(--muted);
 	font-family: var(--font-code);
 	font-size: 0.8125rem;
@@ -984,19 +986,26 @@ h3 {
 }
 
 .digest-nav button {
+	display: grid;
+	place-items: center;
 	width: 2.75rem;
 	height: 2.75rem;
+	padding: 0.4rem;
 	border: 0;
-	background: none;
+	border-radius: 0.65rem;
+	background: none content-box;
 	color: var(--text);
 	font: inherit;
 	font-size: 1.125rem;
+	line-height: 1;
 	cursor: pointer;
 }
 
-.digest-nav button:hover:not(:disabled) {
-	background: var(--text);
-	color: var(--bg);
+@media (hover: hover) {
+	.digest-nav button:hover:not(:disabled) {
+		background-color: var(--text);
+		color: var(--bg);
+	}
 }
 
 .digest-nav button:disabled {
