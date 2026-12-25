@@ -79,11 +79,11 @@ This is not one team’s problem. Zhu and co-authors showed that τ-bench counte
 	total="23 errors in 8 places, 0 in the model"
 	stages={[
 		{ label: 'task set', errors: [1] },
-		{ label: 'chat template and server', errors: [5, 6, 7, 20, 21] },
+		{ label: 'chat template and server', errors: [5, 6, 7, 21] },
 		{ label: 'model', errors: [], model: true },
 		{ label: 'tool-call parser', errors: [9] },
 		{ label: 'HTTP client', errors: [8, 13] },
-		{ label: 'benchmark code', errors: [3, 4, 14, 18, 19] },
+		{ label: 'benchmark code', errors: [3, 4, 14, 18, 19, 20] },
 		{ label: 'simulated user', errors: [12] },
 		{ label: 'scoring code', errors: [2, 11, 16, 17] },
 		{ label: 'our harness and audit', errors: [10, 15, 22, 23] },
@@ -370,11 +370,13 @@ The Claw-Eval code did not send top_p from the profile, and its library had a ha
 
 **Gate.** The proxy adds explicit sampling settings to every request and records them, so what the server received does not depend on the benchmark code.
 
-### 20. The server drops reasoning from the history
+### 20. Benchmark code drops reasoning from the history
 
-vLLM 0.34 skips reasoning sent back in the conversation history under the field name used by the code of AutomationBench, EnterpriseOps-Gym and Claw-Eval. As a result LFM3 saw empty thoughts in later steps. After the fix the AutomationBench score changed from 20.00 to 23.33 and EnterpriseOps-Gym from 25.47 to 26.13, both within noise. Both EnterpriseOps-Gym scores still come from runs with the reruns described under error 14. This did not affect the Bielik runs without reasoning.
+The EnterpriseOps-Gym code talks to the model through the LangChain library, which does not carry the reasoning field over into the conversation history. A model run with reasoning therefore does not see in later steps what it worked out earlier. We do not know the effect on the score. This did not affect the Bielik runs without reasoning.
 
-**Fix.** Reasoning returns to the history under the field name the server reads. A gate that would compare the history sent by the client with the server’s prompt in every turn does not exist yet. It is the same gap as in error 6.
+At first we misdiagnosed it. We blamed the server and added a proxy that renamed the field. The LFM3 score then rose from 20.00 to 23.33 in AutomationBench and from 23.49 to 24.79 with one trial in EnterpriseOps-Gym, and we took the higher numbers. An audit on December 25 showed that vLLM 0.34 recognizes both field names by itself. We rebuilt the AutomationBench prompts with the model’s template and tokenizer. Already in the first run, before the change, the token count matched a history with reasoning exactly in all 2784 turns we checked. In EnterpriseOps-Gym the prompt did not grow with reasoning in either run. The higher numbers were therefore a second draw. We went back to the first runs.
+
+**Rule.** A fix counts only when the log shows that what the model receives has changed. Without that, the second run does not replace the first. A gate that would compare the history sent by the client with the server’s prompt in every turn does not exist yet. It is the same gap as in error 6.
 
 ### 21. The score depends on server load
 
@@ -417,28 +419,28 @@ While we were checking the new truncation rule, the scoring script overwrote the
 | 17 | empty response as a refusal | inflates models that loop | audit before the run |
 | 18 | 1,024-token limit with reasoning | deflates, here 13.9 pp | calibration against the card |
 | 19 | lost sampling and timeout settings | either way | audit before the run |
-| 20 | reasoning lost from the history | deflates, here up to 3.3 pp | calibration against the card |
+| 20 | reasoning lost from the history | unknown | independent audit of the scores |
 | 21 | server load | shifts, here 2 pp | rerun on a server with no other runs |
 | 22 | subset skipped | cost, no score | pilot run |
 | 23 | score files overwritten | loss of evidence | review after rescoring |
 
 Some of the December errors came to light before any score for comparison existed, in an audit, a pilot or the calibration against the LFM3 card. All three that came back came to light only after a run, because the November gates stood in other code.
 
-The effect on the score could be measured for nine errors. In five it is at most 2 pp, about as much as the rerun noise of a GPQA run, in two 3.3 and 4.3 pp, in one 13.9 pp, and in one most of 16 pp. A small error differs from noise in direction. Noise moves the score up one time and down the next. An error that inflates does so in every run, so reruns do not average it out.
+The effect on the score could be measured for eight errors. In five it is at most 2 pp, about as much as the rerun noise of a GPQA run, in one 4.3 pp, in one 13.9 pp, and in one most of 16 pp. A small error differs from noise in direction. Noise moves the score up one time and down the next. An error that inflates does so in every run, so reruns do not average it out.
 
-<Figure wide caption="Measured effect of nine errors on the score, in percentage points. The gray band is the rerun noise of the same GPQA run, a standard deviation of 2.1 pp. The noise of other benchmarks depends on the number of tasks, for example 3.3 pp in AutomationBench is 5 tasks of 150. For errors 7, 20 and 21 the interval of the difference includes zero. Most of the errors are of the order of the noise, and two are several times larger. The dashed line at error 13 is the whole difference between two runs, of which the error accounts for most.">
-<svg class="dotplot" data-play viewBox="0 0 640 350" role="img" aria-label="Measured effect of nine pipeline errors on the score, in percentage points, against the GPQA rerun noise of 2.1 pp. Error 13 on GPQA 16.2 pp, error 18 on ToolSandbox 13.9 pp, error 2 on τ²-bench 4.3 pp, the other six from 0.5 to 3.3 pp.">
+<Figure wide caption="Measured effect of eight errors on the score, in percentage points. The gray band is the rerun noise of the same GPQA run, a standard deviation of 2.1 pp. The noise of other benchmarks depends on the number of tasks, for example two AutomationBench runs differed by 3.3 pp, which is 5 tasks of 150. For errors 7 and 21 the interval of the difference includes zero. Most of the errors are of the order of the noise, and two are several times larger. The dashed line at error 13 is the whole difference between two runs, of which the error accounts for most.">
+<svg class="dotplot" data-play viewBox="0 0 640 320" role="img" aria-label="Measured effect of eight pipeline errors on the score, in percentage points, against the GPQA rerun noise of 2.1 pp. Error 13 on GPQA 16.2 pp, error 18 on ToolSandbox 13.9 pp, error 2 on τ²-bench 4.3 pp, the other five from 0.5 to 2.0 pp.">
 <g fill="currentColor" font-size="12.5">
-<rect x="250" y="32" width="38.9" height="276" fill="currentColor" fill-opacity="0.09"/>
+<rect x="250" y="32" width="38.9" height="246" fill="currentColor" fill-opacity="0.09"/>
 <text x="294.9" y="26" fill-opacity="0.7">GPQA rerun noise, 2.1 pp</text>
-<path d="M250.0 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="250.0" y="328" text-anchor="middle" fill-opacity="0.7">0 pp</text>
-<path d="M342.5 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="342.5" y="328" text-anchor="middle" fill-opacity="0.7">5 pp</text>
-<path d="M435.0 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="435.0" y="328" text-anchor="middle" fill-opacity="0.7">10 pp</text>
-<path d="M527.5 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="527.5" y="328" text-anchor="middle" fill-opacity="0.7">15 pp</text>
+<path d="M250.0 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="250.0" y="298" text-anchor="middle" fill-opacity="0.7">0 pp</text>
+<path d="M342.5 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="342.5" y="298" text-anchor="middle" fill-opacity="0.7">5 pp</text>
+<path d="M435.0 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="435.0" y="298" text-anchor="middle" fill-opacity="0.7">10 pp</text>
+<path d="M527.5 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="527.5" y="298" text-anchor="middle" fill-opacity="0.7">15 pp</text>
 <text x="0" y="50">13 · GPQA · inflates</text>
 <path class="ci" style="--i: 0; transform-origin: left" d="M250 46H549.7" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="4 3"/>
 <circle class="pt" style="--i: 0" cx="549.7" cy="46" r="4.5"/>
@@ -451,30 +453,26 @@ The effect on the score could be measured for nine errors. In five it is at most
 <path class="ci" style="--i: 2; transform-origin: left" d="M250 106H329.6" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
 <circle class="pt" style="--i: 2" cx="329.6" cy="106" r="4.5"/>
 <text class="pt" style="--i: 2" x="339.6" y="110" font-variant-numeric="tabular-nums">4.3</text>
-<text x="0" y="140">20 · AutomationBench · deflates</text>
-<path class="ci" style="--i: 3; transform-origin: left" d="M250 136H311.1" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 3" cx="311.1" cy="136" r="4.5"/>
-<text class="pt" style="--i: 3" x="321.1" y="140" font-variant-numeric="tabular-nums">3.3</text>
-<text x="0" y="170">14 · EnterpriseOps-Gym · inflates</text>
+<text x="0" y="140">14 · EnterpriseOps-Gym · inflates</text>
+<path class="ci" style="--i: 3; transform-origin: left" d="M250 136H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 3" cx="287.0" cy="136" r="4.5"/>
+<text class="pt" style="--i: 3" x="297.0" y="140" font-variant-numeric="tabular-nums">2.0</text>
+<text x="0" y="170">21 · Claw-Eval · shifts</text>
 <path class="ci" style="--i: 4; transform-origin: left" d="M250 166H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
 <circle class="pt" style="--i: 4" cx="287.0" cy="166" r="4.5"/>
 <text class="pt" style="--i: 4" x="297.0" y="170" font-variant-numeric="tabular-nums">2.0</text>
-<text x="0" y="200">21 · Claw-Eval · shifts</text>
+<text x="0" y="200">7 · τ²-bench retail · either way</text>
 <path class="ci" style="--i: 5; transform-origin: left" d="M250 196H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
 <circle class="pt" style="--i: 5" cx="287.0" cy="196" r="4.5"/>
 <text class="pt" style="--i: 5" x="297.0" y="200" font-variant-numeric="tabular-nums">2.0</text>
-<text x="0" y="230">7 · τ²-bench retail · either way</text>
-<path class="ci" style="--i: 6; transform-origin: left" d="M250 226H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 6" cx="287.0" cy="226" r="4.5"/>
-<text class="pt" style="--i: 6" x="297.0" y="230" font-variant-numeric="tabular-nums">2.0</text>
-<text x="0" y="260">16 · IFBench · inflates</text>
-<path class="ci" style="--i: 7; transform-origin: left" d="M250 256H281.4" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 7" cx="281.4" cy="256" r="4.5"/>
-<text class="pt" style="--i: 7" x="291.4" y="260" font-variant-numeric="tabular-nums">1.7</text>
-<text x="0" y="290">11 · BFCL irrelevance · inflates</text>
-<path class="ci" style="--i: 8; transform-origin: left" d="M250 286H259.2" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 8" cx="259.2" cy="286" r="4.5"/>
-<text class="pt" style="--i: 8" x="269.2" y="290" font-variant-numeric="tabular-nums">0.5</text>
+<text x="0" y="230">16 · IFBench · inflates</text>
+<path class="ci" style="--i: 6; transform-origin: left" d="M250 226H281.4" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 6" cx="281.4" cy="226" r="4.5"/>
+<text class="pt" style="--i: 6" x="291.4" y="230" font-variant-numeric="tabular-nums">1.7</text>
+<text x="0" y="260">11 · BFCL irrelevance · inflates</text>
+<path class="ci" style="--i: 7; transform-origin: left" d="M250 256H259.2" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 7" cx="259.2" cy="256" r="4.5"/>
+<text class="pt" style="--i: 7" x="269.2" y="260" font-variant-numeric="tabular-nums">0.5</text>
 </g></svg>
 </Figure>
 

@@ -79,11 +79,11 @@ To nie jest kłopot jednego zespołu. Zhu i współautorzy pokazali, że τ-benc
 	total="23 błędy w 8 miejscach, 0 w modelu"
 	stages={[
 		{ label: 'zbiór zadań', errors: [1] },
-		{ label: 'szablon czatu i serwer', errors: [5, 6, 7, 20, 21] },
+		{ label: 'szablon czatu i serwer', errors: [5, 6, 7, 21] },
 		{ label: 'model', errors: [], model: true },
 		{ label: 'parser wywołań', errors: [9] },
 		{ label: 'klient HTTP', errors: [8, 13] },
-		{ label: 'kod benchmarku', errors: [3, 4, 14, 18, 19] },
+		{ label: 'kod benchmarku', errors: [3, 4, 14, 18, 19, 20] },
 		{ label: 'symulowany klient', errors: [12] },
 		{ label: 'kod oceny', errors: [2, 11, 16, 17] },
 		{ label: 'nasza nakładka i audyt', errors: [10, 15, 22, 23] },
@@ -370,11 +370,13 @@ Kod Claw-Eval nie wysyłał top_p z profilu, a jego biblioteka miała na sztywno
 
 **Bramka.** Pośrednik dokłada jawne ustawienia losowania do każdego zapytania i zapisuje je, więc to, co dostał serwer, nie zależy od kodu benchmarku.
 
-### 20. Serwer gubi rozumowanie z historii
+### 20. Kod benchmarku gubi rozumowanie z historii
 
-vLLM 0.34 pomija rozumowanie odesłane w historii rozmowy pod nazwą pola, której używa kod AutomationBench, EnterpriseOps-Gym i Claw-Eval. LFM3 widział przez to w kolejnych krokach puste myśli. Po poprawce wynik AutomationBench zmienił się z 20,00 na 23,33, a EnterpriseOps-Gym z 25,47 na 26,13, oba w granicach szumu. Oba wyniki EnterpriseOps-Gym pochodzą jeszcze z przebiegów z powtórkami opisanymi przy błędzie 14. Bielika liczonego bez rozumowania to nie dotyczyło.
+Kod EnterpriseOps-Gym łączy się z modelem przez bibliotekę LangChain, która nie przenosi pola z rozumowaniem do historii rozmowy. Model liczony z rozumowaniem nie widzi więc w kolejnych krokach tego, co wcześniej przemyślał. Wpływu na wynik nie znamy. Bielika liczonego bez rozumowania to nie dotyczyło.
 
-**Poprawka.** Rozumowanie wraca do historii pod nazwą pola, którą serwer czyta. Bramki, która porównałaby historię wysłaną przez klienta z promptem serwera w każdej turze, jeszcze nie ma. To ta sama luka co w błędzie 6.
+Najpierw źle to rozpoznaliśmy. Winę przypisaliśmy serwerowi i dołożyliśmy pośrednika, który zmieniał nazwę pola. Potem wynik LFM3 w AutomationBench wzrósł z 20,00 do 23,33, a w EnterpriseOps-Gym z 23,49 do 24,79 przy jednej próbie, i przyjęliśmy wyższe liczby. Audyt z 25 grudnia pokazał, że vLLM 0.34 sam rozpoznaje obie nazwy pola. Odtworzyliśmy prompty AutomationBench szablonem i tokenizerem modelu. Już w pierwszym przebiegu, przed zmianą, we wszystkich 2784 sprawdzonych turach liczba tokenów zgadzała się dokładnie z historią zawierającą rozumowanie. W EnterpriseOps-Gym od rozumowania prompt nie rósł w żadnym z przebiegów. Wyższe liczby były więc drugim losowaniem. Wróciliśmy do pierwszych przebiegów.
+
+**Zasada.** Poprawka liczy się dopiero wtedy, gdy dziennik pokazuje, że zmieniło się to, co dostaje model. Bez tego drugi przebieg nie zastępuje pierwszego. Bramki, która porównałaby historię wysłaną przez klienta z promptem serwera w każdej turze, jeszcze nie ma. To ta sama luka co w błędzie 6.
 
 ### 21. Wynik zależy od obciążenia serwera
 
@@ -417,28 +419,28 @@ Przy sprawdzaniu nowej reguły ucięć skrypt oceny nadpisał pliki z ocenami po
 | 17 | pusta odpowiedź jako odmowa | zawyża modele, które się zapętlają | audyt przed przebiegiem |
 | 18 | limit 1024 tokenów z rozumowaniem | zaniża, tu 13,9 pp | kalibracja na karcie modelu |
 | 19 | zgubione ustawienia losowania i czasu | dowolny | audyt przed przebiegiem |
-| 20 | zgubione rozumowanie z historii | zaniża, tu do 3,3 pp | kalibracja na karcie modelu |
+| 20 | zgubione rozumowanie z historii | nieznany | niezależny audyt wyników |
 | 21 | obciążenie serwera | przesuwa, tu 2 pp | powtórka na wolnym serwerze |
 | 22 | podzbiór pominięty | koszt, bez wyniku | przebieg pilotażowy |
 | 23 | nadpisane pliki ocen | utrata dowodu | przegląd po przeliczeniu |
 
 Część grudniowych błędów wyszła, zanim powstał wynik do porównań, w audycie, pilocie albo kalibracji na karcie modelu LFM3. Wszystkie trzy, które wróciły, wyszły dopiero po przebiegu, bo bramki z listopada stały w innym kodzie.
 
-Wpływ na wynik dało się zmierzyć w dziewięciu błędach. W pięciu to najwyżej 2 pp, czyli mniej więcej tyle co szum powtórki przebiegu GPQA, w dwóch 3,3 i 4,3 pp, w jednym 13,9 pp, a w jednym większość z 16 pp. Mały błąd różni się od szumu kierunkiem. Szum przesuwa wynik raz w górę, raz w dół. Błąd, który zawyża, zawyża w każdym przebiegu, więc powtórki go nie uśredniają.
+Wpływ na wynik dało się zmierzyć w ośmiu błędach. W pięciu to najwyżej 2 pp, czyli mniej więcej tyle co szum powtórki przebiegu GPQA, w jednym 4,3 pp, w jednym 13,9 pp, a w jednym większość z 16 pp. Mały błąd różni się od szumu kierunkiem. Szum przesuwa wynik raz w górę, raz w dół. Błąd, który zawyża, zawyża w każdym przebiegu, więc powtórki go nie uśredniają.
 
-<Figure wide caption="Zmierzony wpływ dziewięciu błędów na wynik, w punktach procentowych. Szary pas to szum powtórki tego samego przebiegu GPQA, odchylenie standardowe 2,1 pp. Szum innych zestawów zależy od liczby zadań, na przykład 3,3 pp w AutomationBench to 5 zadań ze 150. Przy błędach 7, 20 i 21 przedział różnicy obejmuje zero. Większość błędów jest rzędu szumu, dwa są kilka razy większe. Przerywana linia przy błędzie 13 to cała różnica dwóch przebiegów, z której błąd odpowiada za większość.">
-<svg class="dotplot" data-play viewBox="0 0 640 350" role="img" aria-label="Zmierzony wpływ dziewięciu błędów potoku na wynik w punktach procentowych na tle szumu powtórki GPQA 2,1 pp. Błąd 13 w GPQA 16,2 pp, błąd 18 w ToolSandbox 13,9 pp, błąd 2 w τ²-bench 4,3 pp, pozostałe sześć od 0,5 do 3,3 pp.">
+<Figure wide caption="Zmierzony wpływ ośmiu błędów na wynik, w punktach procentowych. Szary pas to szum powtórki tego samego przebiegu GPQA, odchylenie standardowe 2,1 pp. Szum innych zestawów zależy od liczby zadań, na przykład dwa przebiegi AutomationBench różniły się o 3,3 pp, czyli o 5 zadań ze 150. Przy błędach 7 i 21 przedział różnicy obejmuje zero. Większość błędów jest rzędu szumu, dwa są kilka razy większe. Przerywana linia przy błędzie 13 to cała różnica dwóch przebiegów, z której błąd odpowiada za większość.">
+<svg class="dotplot" data-play viewBox="0 0 640 320" role="img" aria-label="Zmierzony wpływ ośmiu błędów potoku na wynik w punktach procentowych na tle szumu powtórki GPQA 2,1 pp. Błąd 13 w GPQA 16,2 pp, błąd 18 w ToolSandbox 13,9 pp, błąd 2 w τ²-bench 4,3 pp, pozostałe pięć od 0,5 do 2,0 pp.">
 <g fill="currentColor" font-size="12.5">
-<rect x="250" y="32" width="38.9" height="276" fill="currentColor" fill-opacity="0.09"/>
+<rect x="250" y="32" width="38.9" height="246" fill="currentColor" fill-opacity="0.09"/>
 <text x="294.9" y="26" fill-opacity="0.7">szum powtórki GPQA, 2,1 pp</text>
-<path d="M250.0 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="250.0" y="328" text-anchor="middle" fill-opacity="0.7">0 pp</text>
-<path d="M342.5 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="342.5" y="328" text-anchor="middle" fill-opacity="0.7">5 pp</text>
-<path d="M435.0 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="435.0" y="328" text-anchor="middle" fill-opacity="0.7">10 pp</text>
-<path d="M527.5 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="527.5" y="328" text-anchor="middle" fill-opacity="0.7">15 pp</text>
+<path d="M250.0 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="250.0" y="298" text-anchor="middle" fill-opacity="0.7">0 pp</text>
+<path d="M342.5 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="342.5" y="298" text-anchor="middle" fill-opacity="0.7">5 pp</text>
+<path d="M435.0 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="435.0" y="298" text-anchor="middle" fill-opacity="0.7">10 pp</text>
+<path d="M527.5 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="527.5" y="298" text-anchor="middle" fill-opacity="0.7">15 pp</text>
 <text x="0" y="50">13 · GPQA · zawyża</text>
 <path class="ci" style="--i: 0; transform-origin: left" d="M250 46H549.7" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="4 3"/>
 <circle class="pt" style="--i: 0" cx="549.7" cy="46" r="4.5"/>
@@ -451,30 +453,26 @@ Wpływ na wynik dało się zmierzyć w dziewięciu błędach. W pięciu to najwy
 <path class="ci" style="--i: 2; transform-origin: left" d="M250 106H329.6" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
 <circle class="pt" style="--i: 2" cx="329.6" cy="106" r="4.5"/>
 <text class="pt" style="--i: 2" x="339.6" y="110" font-variant-numeric="tabular-nums">4,3</text>
-<text x="0" y="140">20 · AutomationBench · zaniża</text>
-<path class="ci" style="--i: 3; transform-origin: left" d="M250 136H311.1" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 3" cx="311.1" cy="136" r="4.5"/>
-<text class="pt" style="--i: 3" x="321.1" y="140" font-variant-numeric="tabular-nums">3,3</text>
-<text x="0" y="170">14 · EnterpriseOps-Gym · zawyża</text>
+<text x="0" y="140">14 · EnterpriseOps-Gym · zawyża</text>
+<path class="ci" style="--i: 3; transform-origin: left" d="M250 136H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 3" cx="287.0" cy="136" r="4.5"/>
+<text class="pt" style="--i: 3" x="297.0" y="140" font-variant-numeric="tabular-nums">2,0</text>
+<text x="0" y="170">21 · Claw-Eval · przesuwa</text>
 <path class="ci" style="--i: 4; transform-origin: left" d="M250 166H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
 <circle class="pt" style="--i: 4" cx="287.0" cy="166" r="4.5"/>
 <text class="pt" style="--i: 4" x="297.0" y="170" font-variant-numeric="tabular-nums">2,0</text>
-<text x="0" y="200">21 · Claw-Eval · przesuwa</text>
+<text x="0" y="200">7 · τ²-bench retail · dowolny</text>
 <path class="ci" style="--i: 5; transform-origin: left" d="M250 196H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
 <circle class="pt" style="--i: 5" cx="287.0" cy="196" r="4.5"/>
 <text class="pt" style="--i: 5" x="297.0" y="200" font-variant-numeric="tabular-nums">2,0</text>
-<text x="0" y="230">7 · τ²-bench retail · dowolny</text>
-<path class="ci" style="--i: 6; transform-origin: left" d="M250 226H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 6" cx="287.0" cy="226" r="4.5"/>
-<text class="pt" style="--i: 6" x="297.0" y="230" font-variant-numeric="tabular-nums">2,0</text>
-<text x="0" y="260">16 · IFBench · zawyża</text>
-<path class="ci" style="--i: 7; transform-origin: left" d="M250 256H281.4" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 7" cx="281.4" cy="256" r="4.5"/>
-<text class="pt" style="--i: 7" x="291.4" y="260" font-variant-numeric="tabular-nums">1,7</text>
-<text x="0" y="290">11 · BFCL irrelevance · zawyża</text>
-<path class="ci" style="--i: 8; transform-origin: left" d="M250 286H259.2" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 8" cx="259.2" cy="286" r="4.5"/>
-<text class="pt" style="--i: 8" x="269.2" y="290" font-variant-numeric="tabular-nums">0,5</text>
+<text x="0" y="230">16 · IFBench · zawyża</text>
+<path class="ci" style="--i: 6; transform-origin: left" d="M250 226H281.4" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 6" cx="281.4" cy="226" r="4.5"/>
+<text class="pt" style="--i: 6" x="291.4" y="230" font-variant-numeric="tabular-nums">1,7</text>
+<text x="0" y="260">11 · BFCL irrelevance · zawyża</text>
+<path class="ci" style="--i: 7; transform-origin: left" d="M250 256H259.2" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 7" cx="259.2" cy="256" r="4.5"/>
+<text class="pt" style="--i: 7" x="269.2" y="260" font-variant-numeric="tabular-nums">0,5</text>
 </g></svg>
 </Figure>
 

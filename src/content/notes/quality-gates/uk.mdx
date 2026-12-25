@@ -79,11 +79,11 @@ digest:
 	total="23 помилки у 8 місцях, 0 у моделі"
 	stages={[
 		{ label: 'набір завдань', errors: [1] },
-		{ label: 'шаблон чату й сервер', errors: [5, 6, 7, 20, 21] },
+		{ label: 'шаблон чату й сервер', errors: [5, 6, 7, 21] },
 		{ label: 'модель', errors: [], model: true },
 		{ label: 'парсер викликів', errors: [9] },
 		{ label: 'HTTP-клієнт', errors: [8, 13] },
-		{ label: 'код бенчмарку', errors: [3, 4, 14, 18, 19] },
+		{ label: 'код бенчмарку', errors: [3, 4, 14, 18, 19, 20] },
 		{ label: 'симульований клієнт', errors: [12] },
 		{ label: 'код оцінювання', errors: [2, 11, 16, 17] },
 		{ label: 'наша обгортка й аудит', errors: [10, 15, 22, 23] },
@@ -370,11 +370,13 @@ AA-Omniscience дає бал за правильну відповідь, нул�
 
 **Брама.** Проксі додає явні налаштування семплювання до кожного запиту й записує їх, тож те, що отримав сервер, не залежить від коду бенчмарку.
 
-### 20. Сервер губить міркування з історії
+### 20. Код бенчмарку губить міркування з історії
 
-vLLM 0.34 пропускає міркування, повернуте в історії розмови під назвою поля, якою користується код AutomationBench, EnterpriseOps-Gym і Claw-Eval. Через це LFM3 бачив у наступних кроках порожні думки. Після виправлення результат AutomationBench змінився з 20,00 на 23,33, а EnterpriseOps-Gym з 25,47 на 26,13, обидва в межах шуму. Обидва результати EnterpriseOps-Gym походять ще з прогонів із повтореннями, описаними в помилці 14. Це не стосувалося Bielik, якого рахували без міркування.
+Код EnterpriseOps-Gym звертається до моделі через бібліотеку LangChain, яка не переносить поле з міркуванням до історії розмови. Тому модель, яку рахують із міркуванням, не бачить у наступних кроках того, що обдумала раніше. Впливу на результат ми не знаємо. Це не стосувалося Bielik, якого рахували без міркування.
 
-**Виправлення.** Міркування повертається до історії під назвою поля, яку сервер читає. Брами, яка порівнювала б історію, надіслану клієнтом, із промптом сервера в кожному ході, ще немає. Це та сама прогалина, що й у помилці 6.
+Спершу ми визначили причину неправильно. Ми звинуватили сервер і додали проксі, який змінював назву поля. Після цього результат LFM3 в AutomationBench зріс із 20,00 до 23,33, а в EnterpriseOps-Gym із 23,49 до 24,79 за однієї спроби, і ми взяли вищі числа. Аудит 25 грудня показав, що vLLM 0.34 сам розпізнає обидві назви поля. Ми відтворили промпти AutomationBench шаблоном і токенізатором моделі. Уже в першому прогоні, до зміни, в усіх 2784 перевірених ходах кількість токенів точно збігалася з історією, що містить міркування. В EnterpriseOps-Gym промпт від міркування не зростав у жодному з прогонів. Отже, вищі числа були другим семплюванням. Ми повернулися до перших прогонів.
+
+**Правило.** Виправлення зараховуємо лише тоді, коли журнал показує, що змінилося те, що отримує модель. Без цього другий прогін не замінює першого. Брами, яка порівнювала б історію, надіслану клієнтом, із промптом сервера в кожному ході, ще немає. Це та сама прогалина, що й у помилці 6.
 
 ### 21. Результат залежить від навантаження сервера
 
@@ -417,28 +419,28 @@ vLLM 0.34 пропускає міркування, повернуте в іст�
 | 17 | порожня відповідь як відмова | завищує моделі, які зациклюються | аудит перед прогоном |
 | 18 | ліміт 1024 токени з міркуванням | занижує, тут 13,9 в. п. | калібрування за карткою |
 | 19 | загублені налаштування семплювання і часу | будь-який | аудит перед прогоном |
-| 20 | загублене міркування з історії | занижує, тут до 3,3 в. п. | калібрування за карткою |
+| 20 | загублене міркування з історії | невідомий | незалежний аудит результатів |
 | 21 | навантаження сервера | зсуває, тут 2 в. п. | повторний прогін на вільному сервері |
 | 22 | підмножину пропущено | витрати, без результату | пілотний прогін |
 | 23 | перезаписані файли оцінок | втрата доказу | перевірка після перерахунку |
 
 Частина грудневих помилок виявилася, перш ніж постав результат для порівнянь, в аудиті, пілоті або калібруванні за карткою LFM3. Усі три, які повернулися, виявилися лише після прогону, бо брами з листопада стояли в іншому коді.
 
-Вплив на результат вдалося виміряти в дев’яти помилках. У п’яти це щонайбільше 2 в. п., тобто приблизно стільки, скільки шум повторного прогону GPQA, у двох 3,3 і 4,3 в. п., в одній 13,9 в. п., а в одній більша частина з 16 в. п. Мала помилка відрізняється від шуму напрямком. Шум зсуває результат то вгору, то вниз. Помилка, яка завищує, завищує в кожному прогоні, тож повторні прогони її не усереднюють.
+Вплив на результат вдалося виміряти у восьми помилках. У п’яти це щонайбільше 2 в. п., тобто приблизно стільки, скільки шум повторного прогону GPQA, в одній 4,3 в. п., в одній 13,9 в. п., а в одній більша частина з 16 в. п. Мала помилка відрізняється від шуму напрямком. Шум зсуває результат то вгору, то вниз. Помилка, яка завищує, завищує в кожному прогоні, тож повторні прогони її не усереднюють.
 
-<Figure wide caption="Виміряний вплив дев’яти помилок на результат, у відсоткових пунктах. Сіра смуга показує шум повторення того самого прогону GPQA, стандартне відхилення 2,1 в. п. Шум інших наборів залежить від кількості завдань, наприклад 3,3 в. п. в AutomationBench відповідає 5 завданням зі 150. У помилках 7, 20 і 21 інтервал різниці охоплює нуль. Більшість помилок має порядок шуму, дві в кілька разів більші. Пунктирна лінія в помилці 13 показує всю різницю двох прогонів, за більшу частину якої відповідає помилка.">
-<svg class="dotplot" data-play viewBox="0 0 640 350" role="img" aria-label="Виміряний вплив дев’яти помилок пайплайну на результат у відсоткових пунктах на тлі шуму повторного прогону GPQA 2,1 в. п. Помилка 13 у GPQA 16,2 в. п., помилка 18 у ToolSandbox 13,9 в. п., помилка 2 у τ²-bench 4,3 в. п., решта шість від 0,5 до 3,3 в. п.">
+<Figure wide caption="Виміряний вплив восьми помилок на результат, у відсоткових пунктах. Сіра смуга показує шум повторення того самого прогону GPQA, стандартне відхилення 2,1 в. п. Шум інших наборів залежить від кількості завдань, наприклад два прогони AutomationBench різнилися на 3,3 в. п., тобто на 5 завдань зі 150. У помилках 7 і 21 інтервал різниці охоплює нуль. Більшість помилок має порядок шуму, дві в кілька разів більші. Пунктирна лінія в помилці 13 показує всю різницю двох прогонів, за більшу частину якої відповідає помилка.">
+<svg class="dotplot" data-play viewBox="0 0 640 320" role="img" aria-label="Виміряний вплив восьми помилок пайплайну на результат у відсоткових пунктах на тлі шуму повторного прогону GPQA 2,1 в. п. Помилка 13 у GPQA 16,2 в. п., помилка 18 у ToolSandbox 13,9 в. п., помилка 2 у τ²-bench 4,3 в. п., решта п’ять від 0,5 до 2,0 в. п.">
 <g fill="currentColor" font-size="12.5">
-<rect x="250" y="32" width="38.9" height="276" fill="currentColor" fill-opacity="0.09"/>
+<rect x="250" y="32" width="38.9" height="246" fill="currentColor" fill-opacity="0.09"/>
 <text x="294.9" y="26" fill-opacity="0.7">шум повторного прогону GPQA, 2,1 в. п.</text>
-<path d="M250.0 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="250.0" y="328" text-anchor="middle" fill-opacity="0.7">0 в. п.</text>
-<path d="M342.5 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="342.5" y="328" text-anchor="middle" fill-opacity="0.7">5 в. п.</text>
-<path d="M435.0 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="435.0" y="328" text-anchor="middle" fill-opacity="0.7">10 в. п.</text>
-<path d="M527.5 32V308" stroke="currentColor" stroke-opacity="0.12"/>
-<text x="527.5" y="328" text-anchor="middle" fill-opacity="0.7">15 в. п.</text>
+<path d="M250.0 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="250.0" y="298" text-anchor="middle" fill-opacity="0.7">0 в. п.</text>
+<path d="M342.5 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="342.5" y="298" text-anchor="middle" fill-opacity="0.7">5 в. п.</text>
+<path d="M435.0 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="435.0" y="298" text-anchor="middle" fill-opacity="0.7">10 в. п.</text>
+<path d="M527.5 32V278" stroke="currentColor" stroke-opacity="0.12"/>
+<text x="527.5" y="298" text-anchor="middle" fill-opacity="0.7">15 в. п.</text>
 <text x="0" y="50">13 · GPQA · завищує</text>
 <path class="ci" style="--i: 0; transform-origin: left" d="M250 46H549.7" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="4 3"/>
 <circle class="pt" style="--i: 0" cx="549.7" cy="46" r="4.5"/>
@@ -451,30 +453,26 @@ vLLM 0.34 пропускає міркування, повернуте в іст�
 <path class="ci" style="--i: 2; transform-origin: left" d="M250 106H329.6" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
 <circle class="pt" style="--i: 2" cx="329.6" cy="106" r="4.5"/>
 <text class="pt" style="--i: 2" x="339.6" y="110" font-variant-numeric="tabular-nums">4,3</text>
-<text x="0" y="140">20 · AutomationBench · занижує</text>
-<path class="ci" style="--i: 3; transform-origin: left" d="M250 136H311.1" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 3" cx="311.1" cy="136" r="4.5"/>
-<text class="pt" style="--i: 3" x="321.1" y="140" font-variant-numeric="tabular-nums">3,3</text>
-<text x="0" y="170">14 · EnterpriseOps-Gym · завищує</text>
+<text x="0" y="140">14 · EnterpriseOps-Gym · завищує</text>
+<path class="ci" style="--i: 3; transform-origin: left" d="M250 136H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 3" cx="287.0" cy="136" r="4.5"/>
+<text class="pt" style="--i: 3" x="297.0" y="140" font-variant-numeric="tabular-nums">2,0</text>
+<text x="0" y="170">21 · Claw-Eval · зсуває</text>
 <path class="ci" style="--i: 4; transform-origin: left" d="M250 166H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
 <circle class="pt" style="--i: 4" cx="287.0" cy="166" r="4.5"/>
 <text class="pt" style="--i: 4" x="297.0" y="170" font-variant-numeric="tabular-nums">2,0</text>
-<text x="0" y="200">21 · Claw-Eval · зсуває</text>
+<text x="0" y="200">7 · τ²-bench retail · будь-який</text>
 <path class="ci" style="--i: 5; transform-origin: left" d="M250 196H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
 <circle class="pt" style="--i: 5" cx="287.0" cy="196" r="4.5"/>
 <text class="pt" style="--i: 5" x="297.0" y="200" font-variant-numeric="tabular-nums">2,0</text>
-<text x="0" y="230">7 · τ²-bench retail · будь-який</text>
-<path class="ci" style="--i: 6; transform-origin: left" d="M250 226H287.0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 6" cx="287.0" cy="226" r="4.5"/>
-<text class="pt" style="--i: 6" x="297.0" y="230" font-variant-numeric="tabular-nums">2,0</text>
-<text x="0" y="260">16 · IFBench · завищує</text>
-<path class="ci" style="--i: 7; transform-origin: left" d="M250 256H281.4" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 7" cx="281.4" cy="256" r="4.5"/>
-<text class="pt" style="--i: 7" x="291.4" y="260" font-variant-numeric="tabular-nums">1,7</text>
-<text x="0" y="290">11 · BFCL irrelevance · завищує</text>
-<path class="ci" style="--i: 8; transform-origin: left" d="M250 286H259.2" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
-<circle class="pt" style="--i: 8" cx="259.2" cy="286" r="4.5"/>
-<text class="pt" style="--i: 8" x="269.2" y="290" font-variant-numeric="tabular-nums">0,5</text>
+<text x="0" y="230">16 · IFBench · завищує</text>
+<path class="ci" style="--i: 6; transform-origin: left" d="M250 226H281.4" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 6" cx="281.4" cy="226" r="4.5"/>
+<text class="pt" style="--i: 6" x="291.4" y="230" font-variant-numeric="tabular-nums">1,7</text>
+<text x="0" y="260">11 · BFCL irrelevance · завищує</text>
+<path class="ci" style="--i: 7; transform-origin: left" d="M250 256H259.2" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
+<circle class="pt" style="--i: 7" cx="259.2" cy="256" r="4.5"/>
+<text class="pt" style="--i: 7" x="269.2" y="260" font-variant-numeric="tabular-nums">0,5</text>
 </g></svg>
 </Figure>
 
