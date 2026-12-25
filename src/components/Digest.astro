@@ -1,0 +1,44 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { type Locale, ui } from '../i18n';
+import { tidy } from '../lib/typography';
+import Bars from './Bars.astro';
+
+interface Props {
+	slides: NonNullable<CollectionEntry<'notes'>['data']['digest']>;
+	sections: { slug: string; text: string }[];
+	locale: Locale;
+}
+
+const { slides, sections, locale } = Astro.props;
+const t = ui[locale].digest;
+const outside = slides.find((slide) => slide.section > sections.length);
+if (outside) throw new Error(`Digest slide "${outside.title}" links to section ${outside.section} of ${sections.length}`);
+---
+
+<section class="digest" aria-labelledby="digest" data-digest>
+	<header>
+		<h2 class="label" id="digest">{t.title}</h2>
+		<div class="digest-nav" hidden>
+			<button type="button" data-step="-1" aria-label={t.previous}>&larr;</button>
+			<span data-count aria-live="polite">1/{slides.length}</span>
+			<button type="button" data-step="1" aria-label={t.next}>&rarr;</button>
+		</div>
+	</header>
+	<ol tabindex="0" aria-labelledby="digest">
+		{
+			slides.map((slide) => (
+				<li>
+					<h3>{tidy(slide.title, locale)}</h3>
+					{slide.big && <p class="big">{tidy(slide.big, locale)}</p>}
+					{slide.bars && <Bars unit="%" max={slide.max} rows={slide.bars} />}
+					<p>{tidy(slide.text, locale)}</p>
+					<a href={`#${sections[slide.section - 1].slug}`}>
+						{t.read} <span aria-hidden="true">&darr;</span>
+						<span class="sr-only">{sections[slide.section - 1].text}</span>
+					</a>
+				</li>
+			))
+		}
+	</ol>
+</section>

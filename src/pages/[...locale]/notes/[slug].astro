@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import Bars from '../../../components/Bars.astro';
 import CallStorm from '../../../components/CallStorm.astro';
 import Callout from '../../../components/Callout.astro';
+import Digest from '../../../components/Digest.astro';
 import Figure from '../../../components/Figure.astro';
 import Pipeline from '../../../components/Pipeline.astro';
 import Uncertainty from '../../../components/Uncertainty.astro';
@@ -25,7 +26,7 @@ interface Props {
 
 const { note } = Astro.props;
 const { slug, locale, draft, translations } = note;
-const { title, description, pubDate, updatedDate } = note.entry.data;
+const { title, description, pubDate, updatedDate, digest } = note.entry.data;
 const t = ui[locale];
 const { Content, headings } = await render(note.entry);
 const sections = headings.filter(
@@ -104,6 +105,8 @@ const alternates = Object.fromEntries(
 			<p>{tidy(description, locale)}</p>
 		</section>
 
+		{digest && <Digest slides={digest} sections={sections} locale={locale} />}
+
 		{
 			sections.length >= 3 && (
 				<nav class="toc" aria-label={t.contents}>
@@ -137,5 +140,6 @@ const alternates = Object.fromEntries(
 
 <script>
 	import '../../../scripts/paper';
+	import '../../../scripts/digest';
 	import '../../../scripts/figures';
 </script>

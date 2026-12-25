@@ -2,8 +2,50 @@
 title: 'Wynik, który nie jest wynikiem modelu'
 description: 'Benchmark agentowy mierzy cały potok, a nie sam model. Przez miesiąc pomiarów Bielika 11B i LFM3-1.7B znaleźliśmy w naszym potoku 23 błędy, które wyglądały jak wynik modelu. Trzy wróciły w nowym kodzie, a jeden z nich stoi za większością 16-punktowej różnicy w GPQA. Większość z tych 23 błędów zamieniliśmy w bramki jakości, czyli sprawdzenia w kodzie, które same zatrzymują zły przebieg albo oznaczają wynik.'
 pubDate: 2026-11-29
-updatedDate: 2026-12-24
+updatedDate: 2026-12-25
 no: 1
+digest:
+  - section: 1
+    title: 'Żaden z 23 błędów nie siedział w modelu'
+    text: 'Wynik benchmarku mierzy cały potok, od serwera po kod oceny. Błąd w dowolnym ogniwie trafia do tabeli jako wynik modelu.'
+    big: '0 z 23'
+  - section: 6
+    title: 'Ten sam model, 16 punktów różnicy'
+    text: 'Klient HTTP porzucał długie odpowiedzi i pytał od nowa. Większość tej różnicy w GPQA to skutek ponowień.'
+    bars:
+      - { label: 'klient ponawia po 600 s', value: 47.5, mark: true }
+      - { label: 'klient czeka do końca', value: 31.3 }
+  - section: 5
+    title: 'Agent, który nic nie robi, wygrywa z dwoma modelami'
+    text: 'Zalicza 23 z 50 zadań airline w τ²‑bench. Policz go u siebie, zanim porównasz modele.'
+    bars:
+      - { label: 'LFM3-1.7B', value: 74.0 }
+      - { label: 'nic nie robi', value: 46.0, mark: true }
+      - { label: 'Bielik v3.1', value: 26.0 }
+      - { label: 'Bielik v3.2', value: 12.0 }
+  - section: 8
+    title: 'Ocena nie zobaczyła 32 działających programów'
+    text: 'W 165 z 500 odpowiedzi Bielik v3.1 pominął znacznik kodu. Kod tam jest, a 32 programy przechodzą testy.'
+    bars:
+      - { label: 'oficjalnie', value: 8.8, mark: true }
+      - { label: 'z odczytanym kodem', value: 15.2 }
+    max: 20
+  - section: 8
+    title: 'Nie każda dziwna liczba to błąd'
+    text: 'Tyle wywołań narzędzi Bielik v3.2 wysłał w jednej turze. Potok działał poprawnie, to zachowanie modelu.'
+    big: '762'
+  - section: 8
+    title: 'Ustawienia też zmieniają wynik'
+    text: 'Tyle Bielik v3.2 zyskuje w LiveCodeBench v6 przy temperaturze 0,6 z rozumowaniem. Przy 0 bez rozumowania wpada w pętle.'
+    big: '+37 pp'
+  - section: 12
+    title: 'Między pomiarami zmieniaj tylko model'
+    text: 'Zadania, kod, serwer i ustawienia stoją w miejscu. Hipotezę i próg decyzji zapisz przed pomiarem.'
+    big: '1 zmiana'
+  - section: 13
+    title: 'Obok wyniku podaj trzy liczby'
+    text: 'Ile odpowiedzi klient porzucił, ile zostało uciętych i ilu nie odczytał kod oceny. Pełna lista kontrolna jest na końcu.'
+    big: '3 liczby'
 ---
 
 <Callout label="w skrócie">

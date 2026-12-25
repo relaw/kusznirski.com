@@ -2,8 +2,50 @@
 title: 'A score that is not the model’s score'
 description: 'An agentic benchmark measures the whole pipeline, not the model alone. Over a month of measuring Bielik 11B and LFM3-1.7B we found 23 errors in our pipeline that looked like a model’s score. Three came back in new code, and one of them is behind most of a 16-percentage-point difference on GPQA. We turned most of the 23 into quality gates, checks in code that stop a bad run or flag the score on their own.'
 pubDate: 2026-11-29
-updatedDate: 2026-12-24
+updatedDate: 2026-12-25
 no: 1
+digest:
+  - section: 1
+    title: 'None of the 23 errors was in the model'
+    text: 'A benchmark score measures the whole pipeline, from the server to the scoring code. An error in any link reaches the table as the model’s score.'
+    big: '0 of 23'
+  - section: 6
+    title: 'The same model, 16 points apart'
+    text: 'The HTTP client dropped long answers and asked again. Most of this GPQA gap comes from the retries.'
+    bars:
+      - { label: 'client retries at 600 s', value: 47.5, mark: true }
+      - { label: 'client waits to the end', value: 31.3 }
+  - section: 5
+    title: 'An agent that does nothing beats two models'
+    text: 'It passes 23 of 50 airline tasks in τ²‑bench. Run one yourself before you compare models.'
+    bars:
+      - { label: 'LFM3-1.7B', value: 74.0 }
+      - { label: 'does nothing', value: 46.0, mark: true }
+      - { label: 'Bielik v3.1', value: 26.0 }
+      - { label: 'Bielik v3.2', value: 12.0 }
+  - section: 8
+    title: 'The scorer missed 32 working programs'
+    text: 'In 165 of 500 answers Bielik v3.1 left out a code marker. The code is there, and 32 programs pass the tests.'
+    bars:
+      - { label: 'official', value: 8.8, mark: true }
+      - { label: 'with the code read', value: 15.2 }
+    max: 20
+  - section: 8
+    title: 'Not every strange number is an error'
+    text: 'That is how many tool calls Bielik v3.2 sent in one turn. The pipeline worked correctly, so this is model behavior.'
+    big: '762'
+  - section: 8
+    title: 'Settings change the score too'
+    text: 'Bielik v3.2 gains this much in LiveCodeBench v6 at temperature 0.6 with reasoning. At 0 without reasoning it falls into loops.'
+    big: '+37 pp'
+  - section: 12
+    title: 'Change only the model between runs'
+    text: 'Tasks, code, server and settings stay fixed. Write down the hypothesis and the decision threshold before the run.'
+    big: '1 change'
+  - section: 13
+    title: 'Report three numbers next to the score'
+    text: 'How many answers the client dropped, how many were cut off and how many the scorer could not read. The full checklist is at the end.'
+    big: '3 numbers'
 ---
 
 <Callout label="in short">

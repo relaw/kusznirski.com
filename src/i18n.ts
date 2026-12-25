@@ -52,6 +52,7 @@ interface Strings {
 	alsoIn: string;
 	abstract: string;
 	contents: string;
+	digest: { title: string; previous: string; next: string; read: string };
 	draft: string;
 	updated: string;
 	reading: string;
@@ -102,6 +103,7 @@ export const ui: Record<Locale, Strings> = {
 		alsoIn: 'Other languages',
 		abstract: 'Abstract',
 		contents: 'Contents',
+		digest: { title: 'In one minute', previous: 'Previous slide', next: 'Next slide', read: 'Read the section' },
 		draft: 'Draft',
 		updated: 'Updated',
 		reading: 'min read',
@@ -150,6 +152,7 @@ export const ui: Record<Locale, Strings> = {
 		alsoIn: 'Inne języki',
 		abstract: 'Streszczenie',
 		contents: 'Spis treści',
+		digest: { title: 'W minutę', previous: 'Poprzedni slajd', next: 'Następny slajd', read: 'Czytaj rozdział' },
 		draft: 'Szkic',
 		updated: 'Aktualizacja',
 		reading: 'min czytania',
@@ -198,6 +201,7 @@ export const ui: Record<Locale, Strings> = {
 		alsoIn: 'Інші мови',
 		abstract: 'Анотація',
 		contents: 'Зміст',
+		digest: { title: 'За хвилину', previous: 'Попередній слайд', next: 'Наступний слайд', read: 'Читати розділ' },
 		draft: 'Чернетка',
 		updated: 'Оновлено',
 		reading: 'хв читання',

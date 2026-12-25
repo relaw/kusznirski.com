@@ -24,6 +24,16 @@ function wordCount(body: string): number {
 	return prose.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
 }
 
+/** The slides as text, so the translation gate compares their numbers too. */
+function digestText({ data }: Entry): string {
+	const slides = data.digest ?? [];
+	return slides
+		.map(({ title, text, section, big, bars = [], max }) =>
+			[title, big, text, ...bars.map(({ label, value }) => `${label} (${value})`), `(${section}) (${max})`].join('\n'),
+		)
+		.join('\n\n');
+}
+
 export async function allNotes(): Promise<Note[]> {
 	const published: Entry[] = await getCollection('notes');
 	const drafts: Entry[] = import.meta.env.DEV ? await getCollection('drafts') : [];
@@ -60,6 +70,10 @@ export async function allNotes(): Promise<Note[]> {
 				...dates
 					.filter((key) => original.entry.data[key]?.valueOf() !== note.entry.data[key]?.valueOf())
 					.map((key) => `${original.locale} and ${note.locale} differ in ${key}`),
+				...translationMismatches(
+					{ locale: original.locale, body: digestText(original.entry) },
+					{ locale: note.locale, body: digestText(note.entry) },
+				).map((problem) => `digest, ${problem}`),
 				...translationMismatches(
 					{ locale: original.locale, body: original.entry.body ?? '' },
 					{ locale: note.locale, body: note.entry.body ?? '' },

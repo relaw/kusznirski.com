@@ -355,6 +355,15 @@ h3 {
 	text-transform: uppercase;
 }
 
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 .badge {
 	color: var(--warm);
 	font-family: var(--font-code);
@@ -944,6 +953,144 @@ h3 {
 	text-wrap: pretty;
 }
 
+.digest {
+	margin: 0 0 2.75rem;
+}
+
+.digest header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 2.75rem;
+	margin-bottom: 0.4rem;
+}
+
+.digest .label {
+	margin: 0;
+	color: var(--accent-text);
+}
+
+.digest-nav {
+	display: flex;
+	align-items: center;
+	color: var(--muted);
+	font-family: var(--font-code);
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.digest-nav[hidden] {
+	display: none;
+}
+
+.digest-nav button {
+	width: 2.75rem;
+	height: 2.75rem;
+	border: 0;
+	background: none;
+	color: var(--text);
+	font: inherit;
+	font-size: 1.125rem;
+	cursor: pointer;
+}
+
+.digest-nav button:hover:not(:disabled) {
+	background: var(--text);
+	color: var(--bg);
+}
+
+.digest-nav button:disabled {
+	color: var(--border-strong);
+	cursor: default;
+}
+
+.digest ol {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: min(88%, 23rem);
+	gap: 0.75rem;
+	position: relative;
+	margin: 0;
+	padding: 0 0 0.75rem;
+	list-style: none;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: thin;
+	scrollbar-color: var(--border-strong) transparent;
+}
+
+.digest li {
+	display: flex;
+	flex-direction: column;
+	padding: 1.5rem;
+	border: 1px solid var(--border);
+	border-radius: 0.25rem;
+	background: var(--surface);
+	scroll-snap-align: start;
+	transition: border-color 0.2s;
+}
+
+.digest.live li.current {
+	border-color: var(--border-strong);
+}
+
+.digest h3 {
+	margin: 0 0 1.25rem;
+	color: var(--text);
+	font-size: 1.375rem;
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: -0.015em;
+	text-wrap: balance;
+}
+
+.digest .big {
+	margin: auto 0;
+	color: var(--warm);
+	font-size: clamp(2.75rem, 15vw, 4rem);
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: -0.04em;
+	font-variant-numeric: tabular-nums lining-nums;
+	white-space: nowrap;
+}
+
+.digest .bars {
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0 0.9rem;
+	margin: auto 0;
+}
+
+.digest .bars [role='rowheader'] {
+	grid-column: 1 / -1;
+}
+
+.digest .bars .value {
+	margin-bottom: 0.6rem;
+}
+
+.digest .bars .track {
+	margin-bottom: 0.6rem;
+}
+
+.digest li > p:not(.big) {
+	margin: 1.25rem 0;
+	color: var(--text-body);
+	font-size: 1rem;
+	line-height: 1.55;
+	text-wrap: pretty;
+}
+
+.digest li > a {
+	align-self: start;
+	padding-block: 0.35rem;
+	color: var(--accent-text);
+	font-size: 0.9375rem;
+	font-weight: 600;
+	text-underline-offset: 0.2em;
+}
+
 .toc {
 	margin: 0 0 2.75rem;
 	font-size: 0.9375rem;
@@ -1497,6 +1644,7 @@ h3 {
 	.sidenote,
 	.anchor,
 	.cite details,
+	.digest,
 	.actions {
 		display: none;
 	}
