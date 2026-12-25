@@ -1,0 +1,209 @@
+---
+title: 'Darmowe godziny GPU dla hipotezy, której jeszcze nie masz na czym sprawdzić'
+description: 'Europejskie superkomputery, producenci chipów, laboratoria AI i dostawcy chmury dają moc obliczeniową badaczom, małym laboratoriom i startupom, niektórzy w ciągu kilku dni. Mapa programów otwartych pod koniec 2026 roku: kto może wnioskować, co dostaje i jak szybko, jak napisać wniosek, który recenzent sprawdzi w kilka minut, jakie obowiązki przychodzą potem, i segregator projektu z wzorami do pobrania.'
+pubDate: 2026-12-25
+no: 8
+---
+
+<Callout label="w skrócie">
+
+- Wiele dobrych hipotez w AI umiera z braku sprzętu, nie pomysłów. Na tę lukę są programy dla pojedynczych badaczy, małych firm i startupów, a kilka z nich odpowiada w ciągu dni.
+- Badacz bez firmy może zacząć od grantów badawczych laboratoriów AI i dostawców chmury: Tinker, Lambda, Anthropic, Google, Modal i Snorkel.
+- Mała firma albo startup w Europie ma EuroHPC AI Factories: Playground na pierwsze kroki (stałe 5 000 godzin GPU, dostęp w ciągu dwóch dni roboczych) i Fast Lane na prawdziwy plan treningu (od 10 000 do 50 000 godzin GPU, dostęp w ciągu czterech dni roboczych). Chętnych jest dużo i 25 grudnia 2026 większość maszyn była oznaczona jako niedostępna.
+- Startupy mają też programy chmurowe i sprzętowe Google, AWS, Microsoftu i AMD oraz większe europejskie granty ze stałymi terminami, pierwsze w styczniu 2027.
+- Dobry wniosek liczy godziny ze zmierzonej przepustowości, prosi o tyle, ile zużyje, każdemu wnioskowi daje osobny zakres i mówi, gdzie wyniki zostaną opublikowane.
+- Każdy program kończy się obowiązkami. Segregator projektu założony w dniu wniosku zamienia raport końcowy w popołudnie pracy. Kartę, arkusz i strukturę folderów pobierzesz za darmo niżej, razem z linkami do oficjalnych wzorów.
+- Wszystko sprawdziłem na stronach samych programów 25 grudnia 2026, a każdy wiersz prowadzi do źródła. Statusy się zmieniają, więc przed wnioskiem przeczytaj stronę jeszcze raz.
+
+</Callout>
+
+## Skąd ta notatka
+
+Spędziłem dzień na wnioskach o moc obliczeniową dla małego modelu językowego polsko-angielskiego i benchmarków wokół niego. Wysłałem sześć: dwa do EuroHPC i cztery granty badawcze. Po drodze zobaczyłem, ilu znajomych badaczy siedzi na dobrej hipotezie, bo zakłada, że moc obliczeniowa jest tylko dla wielkich laboratoriów. Nie jest. Programy publiczne i firmy dają godziny GPU pojedynczym osobom, małym laboratoriom i młodym firmom, a większość formularzy zajmuje wieczór.
+
+Przez lata zajmowałem się też przetargami publicznymi i ich realizacją. Wniosek to łatwa część. Czysty projekt od bolesnego odróżnia to, jak prowadzisz dokumenty i dowody, więc ta część też tu jest, razem z wzorami.
+
+## Mapa
+
+Tabela zbiera programy, z których badacz albo mały zespół może skorzystać teraz lub wkrótce. Kwoty i warunki podaję tak, jak podają je programy.
+
+<Figure wide caption="Darmowa moc obliczeniowa i wsparcie badań dla badaczy i małych zespołów, od europejskich superkomputerów przez granty badawcze po kredyty dla startupów, według stron programów z 25 grudnia 2026. „Ciągły” znaczy, że wniosek można złożyć w każdej chwili.">
+
+| Program | Kto może wnioskować | Co dostajesz | Decyzja | Stan |
+|---|---|---|---|---|
+| [EuroHPC AI Factories Playground](https://www.eurohpc-ju.europa.eu/playground-access-ai-factories_en) | MŚP, startupy i nowi użytkownicy z UE i krajów stowarzyszonych | stałe 5 000 godzin GPU, 1–3 miesiące | w ciągu 2 dni roboczych | ciągły; większość systemów niedostępna, MareNostrum 5 i Vega z ograniczeniami |
+| [EuroHPC AI Factories Fast Lane](https://www.eurohpc-ju.europa.eu/fast-lane-access-ai-factories_en) | firmy i startupy znające HPC, te same kraje | 10 000–50 000 godzin GPU, do 3 miesięcy | w ciągu 4 dni roboczych | ciągły; LUMI otwarty, MareNostrum 5 z ograniczeniami, reszta niedostępna |
+| [EuroHPC Development Access](https://www.eurohpc-ju.europa.eu/eurohpc-ju-call-proposals-development-access_en) | uczelnie, instytuty, administracja i przemysł, tylko otwarte badania | godziny węzłów na portowanie i skalowanie kodu, rok | do 2 tygodni od cut-offu | cut-off 1. dnia miesiąca |
+| [EuroHPC AI for Science](https://www.eurohpc-ju.europa.eu/eurohpc-ju-call-proposals-ai-science-and-collaborative-eu-projects_en) | naukowcy, sektor publiczny, przemysł w projektach badawczych UE | przydziały na 6 miesięcy na LUMI, Leonardo, MareNostrum 5 albo MeluXinie | dostęp w ciągu miesiąca od cut-offu | terminów na 2027 jeszcze nie ma |
+| [LUMI AI Starter Pack](https://lumi-ai-factory.eu/ai-starter-pack/) | startupy i MŚP z UE i krajów stowarzyszonych | bezpłatne konsultacje, szkolenie i dostęp Playground na LUMI, około 3 miesięcy | nie podano | formularz kontaktowy |
+| [Tinker research grants](https://thinkingmachines.ai/news/tinker-research-and-teaching-grants/) | badacze; formularz pyta o uczelnię i laboratorium | kredyty na fine-tuning od 5 000 USD | około tygodnia | ogłoszone w październiku 2025; formularz nadal działa |
+| [Lambda Research Grant](https://lambda.com/research) | „kwalifikujący się badacze”, kryteriów nie opublikowano | do 5 000 USD w kredytach chmurowych | nie podano | formularz otwarty |
+| [Google TPU Research Cloud](https://sites.research.google/trc/about/) | każdy może zgłosić chęć | darmowy limit Cloud TPU na pewien czas; maszyny wirtualne i dysk płatne; wyniki do udostępnienia | zaproszenia na bieżąco | formularz otwarty |
+| [Snorkel Open Benchmarks Grants](https://benchmarks.snorkel.ai/) | niezależni badacze, eksperci dziedzinowi, zespoły open source | dane od ekspertów, pomoc inżynierów, kredyty partnerów, bez gotówki | nie podano | ciągły |
+| [Anthropic AI for Science](https://www.anthropic.com/news/expanding-support-for-scientists) | każdy badacz od 18 lat; przy afiliacji za zgodą instytucji | do 50 000 USD w kredytach API na projekt | nie podano | ciągły |
+| [OpenAI Researcher Access Program](https://help.openai.com/en/articles/10139500-researcher-access-program-faq) | badacze z afiliacją akademicką lub badawczą, organizacje non-profit | do 1 000 USD w kredytach API na 12 miesięcy | przegląd w marcu, czerwcu, wrześniu i grudniu | ciągły |
+| [Google Cloud research credits](https://edu.google.com/programs/credits/research/) | wykładowcy, postdocy, doktoranci i laboratoria non-profit z zatwierdzonych krajów | do 5 000 USD, doktoranci do 1 000 USD | 6–8 tygodni | ciągły |
+| [Modal for Academics](https://modal.com/academics) | doktoranci, postdocy i profesorowie pracujący nad zgłoszeniem na konferencję | do 20 000 USD w kredytach | nie podano | ciągły |
+| [AMD AI Startup Program](https://www.amd.com/en/developer/programs/ai-start-up-program.html) | zarejestrowane firmy ze stroną i aktywną pracą na ROCm albo projekty open source z ponad 1 000 gwiazdek | 10 000 USD w AMD Developer Cloud | około tygodnia | ciągły |
+| [Google for Startups Cloud](https://cloud.google.com/startup) | poziom Start: założone w ciągu 2 lat, z działającym produktem; poziomy finansowane: od pre-seed do serii A | 2 000 USD w poziomie Start; dla finansowanych startupów AI do 250 000 USD w pierwszym roku i 20% wydatków do 100 000 USD w drugim | nie podano | ciągły |
+| [RunPod Startup Program](https://www.runpod.io/startup-program) | startupy, które nie są jeszcze klientami RunPod | 1 000 USD przy finansowaniu poniżej 1 mln USD, 5 000 USD przy wsparciu zweryfikowanego funduszu VC | nie podano | ciągły |
+| [AWS Activate](https://aws.amazon.com/startups/credits) | firmy przed serią B, założone w ciągu 10 lat, także bez inwestorów | 1 000–5 000 USD bezpośrednio, do 200 000 USD przez partnera | 5–10 dni roboczych | ciągły |
+| [Microsoft for Startups](https://www.microsoft.com/en-us/startups) | startupy na wczesnym etapie, budujące oprogramowanie | do 5 000 USD po weryfikacji, do 150 000 USD z czasem | zwykle w ciągu 3 dni roboczych | ciągły |
+| [NVIDIA Inception](https://www.nvidia.com/en-us/startups/) | firmy młodsze niż 10 lat; bez firm doradczych, outsourcingu i resellerów | bezpłatne członkostwo, kredyty partnerów, zniżki na GPU, kursy | nie podano | ciągły |
+
+</Figure>
+
+Ile warta jest godzina GPU, zależy od sprzętu. Wynajem H100 na godziny kosztuje bardzo z grubsza 2–3 USD, więc 50 000 godzin H100 to rząd 100 000–150 000 USD. To mój szacunek, nie liczba z programu. Jedyny system Fast Lane w pełni otwarty w grudniu 2026 to LUMI z kartami AMD Instinct, więc żeby z niego skorzystać, twój kod musi działać na ROCm.
+
+Większe pieniądze z terminami:
+
+- **FFplus, eksperymenty biznesowe**[^ffplus]: do 150 000 EUR na pierwszy eksperyment MŚP z superkomputerem, 200 000 EUR z partnerami wspierającymi. Główna firma nie może mieć wcześniejszych doświadczeń z HPC, więc sprawdź warunki, zanim weźmiesz jakikolwiek dostęp biznesowy EuroHPC. To ostatni nabór, otwarty od 14 do 20 stycznia 2027 albo do wpłynięcia 200 wniosków.
+- **EIC Accelerator**[^eic]: dotacje do 2,5 mln EUR dla startupów i MŚP oraz dla osób, które zamierzają taką firmę założyć. Krótki wniosek można złożyć w każdej chwili, pełne wnioski mają w 2027 terminy 20 stycznia, 17 marca, 1 września i 4 listopada.
+- **FFplus, studia innowacyjne**[^ffplus]: do 200 000 EUR dla MŚP rozwijającego generatywną AI, 300 000 EUR z partnerami wspierającymi. Następny nabór ma ruszyć w czerwcu 2027, z terminem około września.
+- **Inkubator Mozilli Human-Scale AI**[^mozilla]: 300 000 USD i rok wsparcia dla AI „na ludzką skalę”, dopasowanej do celu. Nabór 2026 zamknął się 20 listopada, rundy 2027 jeszcze nie ogłoszono.
+
+Mniejsze drzwi, które warto znać:
+
+- **Prime Intellect RL Residency**: granty obliczeniowe i mentoring dla otwartych badań nad uczeniem ze wzmocnieniem; kwoty nie podano.
+- **Hugging Face ZeroGPU**: darmowe konto z dobrą historią może hostować dwa demo Spaces na współdzielonych GPU, z dziennym limitem kilku minut; o społecznościowy grant GPU dla Space prosi się w jego ustawieniach.
+
+Ścieżki krajowe, często najszybsze, jeśli się kwalifikujesz:
+
+- **Polska, PLGrid**: bezpłatnie na potrzeby polskiej nauki, dla pracowników i doktorantów polskich instytucji oraz ich współpracowników; grant pilotażowy jest aktywny w ciągu godziny, właściwy grant z zasobami GPU się negocjuje. Do Gai, fabryki AI w Krakowie, dostęp będzie przez PLGrid, gdy komputer zostanie uruchomiony.
+- **Portugalia, vouchery InovIA**: 250 godzin GPU i 50 000 godzin rdzeni CPU na trzy miesiące dla portugalskich startupów, MŚP i instytucji, weryfikacja w ciągu pięciu dni roboczych, według kolejności zgłoszeń.
+- **Austria, AI:AT**: bezpłatna moc EuroHPC dla firm z austriackim numerem VAT, do dwunastu miesięcy, liczba miejsc ograniczona.
+- **Wielka Brytania, AIRR Rapid Access**: do 20 000 godzin GPU na trzy miesiące dla MŚP zarejestrowanych w Wielkiej Brytanii, bez terminu zamknięcia.
+- **Stany Zjednoczone, NAIRR Pilot**: tylko dla badaczy i instytucji z USA; wymieniam go, żeby Europejczycy nie tracili na niego wieczoru.
+
+Zamknięte albo wstrzymane 25 grudnia 2026: EuroHPC Large Scale (wszystkie systemy zajęte), NVIDIA Academic Grant Program, Cohere Labs Catalyst Grants, Gemini Academic Program, program Microsoftu Accelerating Foundation Models Research, Google Research Scholar, granty brytyjskiego AISI oraz Amazon Research Awards do następnego naboru.
+
+## Które drzwi są twoje
+
+- **Jesteś badaczem bez firmy.** Zacznij od Tinkera, jeśli dostrajasz otwarte modele, od Lambdy po zwykły czas GPU, od TRC, jeśli twój kod działa na JAX albo PyTorch/XLA, od Snorkela, jeśli budujesz benchmark. Część formularzy pyta o uczelnię i laboratorium; odpowiadaj zgodnie z prawdą, a Snorkel i Anthropic wprost dopuszczają niezależnych badaczy.
+- **Prowadzisz małą firmę i nigdy nie używałeś superkomputera.** Styczniowe eksperymenty biznesowe FFplus są zrobione dla ciebie, a EuroHPC Playground albo LUMI AI Starter Pack nauczą cię maszyny. Jeśli chcesz FFplus, zachowaj tę kolejność, bo wcześniejsze użycie HPC może cię wykluczyć.
+- **Twoja firma zna już HPC.** Fast Lane, gdy masz plan treningu, Development Access, gdy praca to portowanie i skalowanie, a wyniki będą otwarte. Bezpłatny dostęp na innowacje jest dla MŚP i startupów; większym firmom może przysługiwać tylko dostęp płatny.
+- **Budujesz otwarty benchmark albo zbiór danych.** Snorkel daje ekspertów dziedzinowych do pisania i sprawdzania danych, a to zwykle najdroższa część.
+- **Prowadzisz startup.** Programy chmurowe Google, AWS i Microsoftu dają największe kredyty. Najwyższe poziomy wymagają inwestorów, ale każdy program ma poziom wejściowy bez nich: Google Start, AWS Activate Founders i zweryfikowany poziom Microsoftu. AMD daje 10 000 USD, jeśli budujesz na ROCm.
+
+## Jak napisać wniosek
+
+Wnioski są krótkie, a pytania prawie wszędzie te same: jaki jest problem, co w nim nowego, co uruchomisz, ile mocy potrzebujesz, co opublikujesz. Rozstrzyga to, czy recenzent sprawdzi twój plan w kilka minut.
+
+1. **Policz godziny, nie zgaduj.** Zapisz budżet jako sumę eksperymentów: ile przebiegów, ile tokenów albo kroków w każdym, ile godzin GPU na przebieg ze zmierzonej przepustowości. Recenzent bardziej ufa kilku tysiącom godzin rozpisanym na pięć wierszy niż okrągłym 50 000. Przykład jest pod listą.
+2. **Proś o tyle, ile zużyjesz.** EuroHPC AI Factories co miesiąc kontrolują zużycie; niewykorzystane godziny trzeba uzasadnić, a powtarzające się niedobory zmniejszają przydział. Zostaw rezerwę na powtórki i napisz o niej, ale nie proś o maksimum tylko dlatego, że jest.
+3. **Jeden wniosek, jeden zakres.** Jeśli składasz do dwóch programów tego samego grantodawcy, daj im różną pracę, na przykład portowanie i skalowanie w jednym, a właściwy trening w drugim, i napisz to w obu. Ta sama praca sfinansowana dwa razy to najszybsza droga do odrzucenia.
+4. **Pokaż, że umiesz używać maszyny.** Programy superkomputerowe pytają, czy znasz kolejki zadań, zadania wielowęzłowe i kontenery. Jeśli jeszcze nie, zacznij od ścieżki dla nowych użytkowników i przejdź wyżej po niej.
+5. **Powiedz, co i gdzie opublikujesz.** Większość programów to otwarte badania: wyniki, benchmarki albo kod idą publicznie, z podziękowaniem dla grantodawcy. Wskaż miejsce, na przykład swoją stronę, artykuł albo publiczne repozytorium.
+6. **Pisz uczciwie, kim jesteś.** Niezależny badacz, małe laboratorium i firma gdzieś się kwalifikują. Pisz, kim jesteś, a nie to, czego twoim zdaniem chce formularz; afiliację się sprawdza.
+7. **Wnioskuj jako osoba, gdzie się da.** Granty badawcze dla osób są prostsze niż programy dla firm. Firmy używaj tylko tam, gdzie program wymaga podmiotu prawnego, jak przemysłowy dostęp EuroHPC: pyta o numer VAT organizacji, a osoba odpowiedzialna musi mieć umowę o pracę ważną co najmniej trzy miesiące po końcu przydziału.
+
+<Figure caption="Budżet godzin zapisany jako suma eksperymentów. Godziny GPU na przebieg to praca podzielona przez zmierzoną przepustowość na GPU i przez 3 600 sekund. Przepustowości są tu przykładowe; wpisz własne pomiary.">
+
+```text
+eksperyment     przeb.  praca na przebieg  na GPU        godz. GPU
+ablacja danych       8  20 mld tokenów     20 000 tok/s      2 222
+ewaluacja           40  0,2 mld tokenów     5 000 tok/s        444
+rezerwa, 15%                                                   400
+razem                                                        3 067
+```
+
+</Figure>
+
+## Segregator projektu od pierwszego dnia
+
+Każdy program publiczny kończy się raportem, a raport pyta o fakty, które da się zebrać tylko w trakcie pracy. Wzory raportów końcowych EuroHPC pytają na przykład o użyte biblioteki i ich wersje, sposób uruchamiania zadań, napotkane trudności, potrzebny dysk, zużycie godzin względem planu, a w Development Access o tabele silnego i słabego skalowania. Polityka dostępu wymaga też w każdym raporcie zużycia energii i śladu węglowego, nawet tam, gdzie wzór nie ma na to pola. Lata przetargów publicznych nauczyły mnie jednego nawyku, który ratuje koniec każdego projektu: segregator zakłada się w dniu wniosku, nie w dniu terminu raportu.
+
+Segregator to folder, którego podfoldery idą za projektem w czasie. Każdy mówi, kiedy się go wypełnia i kiedy jest kompletny, więc w każdej chwili widać, gdzie jest projekt i czego brakuje.
+
+<Figure caption="Segregator jednego przydziału mocy obliczeniowej. Foldery idą za projektem w czasie, a karta na górze mówi, co i kiedy jesteś winien.">
+
+```text
+grant-<program>-<id>/
+├── 00-karta.md         co i kiedy jesteś winien
+├── 01-wniosek/         wersja wysłana, budżet godzin
+├── 02-decyzja/         daty, termin odwołania
+├── 03-umowy/           regulaminy, umowa powierzenia
+├── 04-przebiegi/       jeden wiersz na przebieg
+├── 05-zuzycie/         przyznane i zużyte, co miesiąc
+├── 06-publikacje/      każda z podziękowaniem
+└── 07-raport/          szkic, wysłany, potwierdzenie
+```
+
+</Figure>
+
+Każdy folder należy do jakiegoś momentu projektu, a karta zamienia te momenty w daty. Dla europejskiego przydziału kalendarz wygląda tak:
+
+<Figure caption="Kalendarz jednego europejskiego przydziału, liczony od dnia wysłania wniosku. Playground i Fast Lane odpowiadają w dniach roboczych, Development Access w ciągu dwóch tygodni od comiesięcznego cut-offu; kształt jest ten sam.">
+
+```text
+dzień 0          wniosek wysłany        01-wniosek
+dni–tygodnie     decyzja i start        02-decyzja, 03-umowy
+co miesiąc       kontrola zużycia       05-zuzycie
+po przebiegu     wiersz w dzienniku     04-przebiegi
+koniec           przydział się kończy
+koniec + 3 mies. raport końcowy         07-raport
+koniec + 1 rok   grantodawca może go wydać
+do 2 lat po      prośba o prezentację   06-publikacje
+```
+
+</Figure>
+
+**Karta projektu** to strona, którą otwierasz pierwszą. Trzyma fakty, których inaczej szukałbyś w mailach:
+
+- program, nabór i numer projektu, osoba odpowiedzialna i podmiot prawny;
+- przyznane zasoby, data startu i końca, termin raportu końcowego;
+- dokładne zdanie podziękowania, którego wymaga program;
+- każdy obowiązek z datą: kontrole zużycia, raporty, publikacja, wydarzenia;
+- kontakty u grantodawcy i w ośrodku obliczeniowym.
+
+**Dziennik przebiegów** to część, którą ludzie pomijają i potem żałują. Jeden wiersz po każdym przebiegu zajmuje minutę: data, system, węzły i GPU, czas, godziny GPU względem planu, przepustowość i przyspieszenie względem najmniejszego przebiegu, wersje bibliotek i sterowników, polecenie uruchomienia, dysk, energia, jeśli ośrodek ją podaje, i co poszło nie tak. Odtworzenie tego z logów kolejki trzy miesiące później zajmuje dni, a części już nie ma.
+
+## Wzory do pobrania
+
+Za darmo, do używania i zmieniania, bez rejestracji. Wzory są po angielsku, bo w tym języku pisze się większość wniosków:
+
+- [Karta projektu](/files/free-compute/project-card.md), strona Markdown ze wszystkimi polami z listy wyżej i dziennikiem zmian.
+- [Arkusz grantu](/files/free-compute/grant-tracker.xlsx) z czterema zakładkami: budżet godzin z przykładu, dziennik przebiegów z kolumnami, o które pyta raport końcowy, miesięczne zużycie względem przydziału i lista obowiązków z datami.
+- [Segregator projektu](/files/free-compute/project-binder.zip), struktura folderów z góry z krótką notatką w każdym folderze: co do niego trafia, kiedy i kiedy jest kompletny, do tego karta i arkusz.
+
+Oficjalne dokumenty też są publiczne. Przeczytaj wzór przed pierwszym przebiegiem, nie po ostatnim:
+
+- wzory raportów końcowych EuroHPC: [Fast Lane](https://www.eurohpc-ju.europa.eu/document/download/f23a73bb-c522-4c36-93d4-b9322bbe49bf_en?filename=EuroHPC_AIF_Fast_Lane_Access-Final_Report.docx), [Playground](https://www.eurohpc-ju.europa.eu/document/download/312c2b36-169f-4a93-8921-bffe7d860cf7_en?filename=EuroHPC_AIF_Playground_Access-Final_Report.docx), [Development Access](https://www.eurohpc-ju.europa.eu/document/download/fd5ea80e-d2ec-4e28-86af-c571442af9ee_en?filename=2026.03.30_EuroHPC_Development_Access-Final_Report-V4.docx) i [AI for Science](https://www.eurohpc-ju.europa.eu/document/download/c4e8a919-0c61-4e19-8a5b-7c671d8d0315_en?filename=EuroHPC_AIF-for-Science-Access-Final_Report.docx);
+- [wytyczne techniczne EuroHPC do naborów](https://www.eurohpc-ju.europa.eu/document/download/7ac29264-106d-497c-9683-42aec21bf10f_en?filename=Technical_Guidelines%202026_10_12.pdf), które tłumaczą, jak uzasadnić liczbę godzin; zakładają, że maszyna jest realnie dostępna przez około 80% czasu;
+- prawdziwa umowa powierzenia przetwarzania danych z ośrodka, [ta z LUMI](https://lumi-supercomputer.eu/wp-content/uploads/2026/07/LUMI-Personal-Data-Processing-Agreement-2026.pdf), z [formularzem opisu przetwarzania](https://lumi-supercomputer.eu/wp-content/uploads/2026/07/LUMI-Description-of-Personal-Data-Processing-Activity-2026.docx).
+
+## Jak programy decydują
+
+Większość programów obliczeniowych nie układa wniosków w ranking. Sprawdzają uprawnienia, sprawdzają, czy plan jest wykonalny, i rozdają godziny według kolejności zgłoszeń, aż pula się skończy. Dlatego liczy się szybkość i dlatego brak jednego szczegółu technicznego jest zabójczy.
+
+- **EuroHPC Playground i Fast Lane**: kontrola uprawnień z samooceną etyczną, potem ocena techniczna przez fabrykę AI, potem kolejność zgłoszeń. Zasady opisują klasyczne odrzucenie: wniosek bez danych o wykonalności technicznej, wysłany w nadziei, że uzupełni się je w trakcie oceny. Podwójne przydziały są odrzucane, a zasoby przyznaje się tylko na jednym systemie.
+- **EuroHPC Development Access**: ocena techniczna trafności i wykonalności przez ośrodek; wnioski, które ją przejdą, dostają przydział automatycznie, a gdy puli brakuje, według kolejności zgłoszeń. Decyzja nie podlega negocjacjom.
+- **EuroHPC AI for Science**: punkty za doskonałość, innowacyjność i wpływ oraz realizację, co najmniej 3 na 5 w każdym kryterium i 10 na 15 łącznie.
+- **EIC Accelerator**: krótki wniosek to 12-stronicowy formularz, prezentacja do dziesięciu slajdów i film do trzech minut. Czyta go czterech ekspertów; trzy głosy na tak przepuszczają, dwa na nie odrzucają. Po trzech nieudanych zgłoszeniach firma nie może już wnioskować w ramach Horyzontu Europa, więc nie testuj pomysłu krótkim wnioskiem.
+
+## Po przyznaniu
+
+Obowiązki to miejsce, gdzie projekty wpadają w kłopoty, bo przychodzą miesiące po ekscytacji. Dla przemysłowego dostępu EuroHPC AI Factories zasady naboru[^tor] mówią:
+
+- wyniki się publikuje, poza częściami objętymi poufnością, z podziękowaniem w dokładnie takiej formie, jaką podaje program, razem z numerem projektu; dane i modele pozostają twoje, a MŚP mogą wykorzystać wyniki komercyjnie;
+- raport końcowy jest wymagany trzy miesiące po końcu przydziału, na wzorze grantodawcy, a grantodawca może go opublikować rok po końcu;
+- co najmniej raz w ciągu dwóch lat po końcu masz wziąć udział w jednym z wydarzeń grantodawcy i zgodzić się na wywiad, jeśli poprosi;
+- nie ma przedłużeń ani dodatkowych godzin, a jedna osoba może co do zasady mieć tylko jeden przyznany Fast Lane naraz;
+- odrzucony wnioskodawca może się odwołać w ciągu 15 dni.
+
+Dwa obowiązki pochodzą z innych dokumentów. Polityka dostępu EuroHPC[^policy] dodaje comiesięczną kontrolę zużycia: niewykorzystane godziny wymagają uzasadnienia, a powtarzające się niedobory zmniejszają przydział. Dane osobowe regulują warunki samego ośrodka; na LUMI[^lumi] użytkownik jest administratorem danych i podpisuje warunki powierzenia przetwarzania.
+
+Granty laboratoriów i firm są lżejsze, ale przeczytaj warunki, zanim zaznaczysz pole. Snorkel na przykład wymaga liberalnej otwartej licencji na benchmark, takiej jak MIT, Apache 2.0, CC BY 4.0 albo CC0, i podziękowania lub współautorstwa w artykułach; praca zostaje twoja, a Snorkel może podać twoje nazwisko i projekt.
+
+## Czego ta notatka nie mówi
+
+- Nie obiecuje, że jakikolwiek wniosek przejdzie. Większość programów ocenia wykonalność i dopasowanie, a niektóre mają więcej chętnych niż sprzętu.
+- Nie jest kompletna. Krajowe centra superkomputerowe, uczelnie i mniejsze fundacje prowadzą własne programy; sprawdź swoje.
+- Statusy i kwoty się zmieniają. Każdy wiersz prowadzi do strony, którą sprawdziłem; przeczytaj ją jeszcze raz przed wnioskiem.
+
+[^tor]: EuroHPC JU (2026). *Terms of Reference, AI Factories Access Calls for Industrial Innovation*, wersja 3 z 31 marca 2026. Bezpłatny dostęp dla uprawnionych; publikacja, podziękowanie, raport końcowy do trzech miesięcy, bez przedłużeń, odwołanie w 15 dni. [eurohpc-ju.europa.eu/ai-factories/ai-factories-access-calls_en](https://eurohpc-ju.europa.eu/ai-factories/ai-factories-access-calls_en)
+[^policy]: EuroHPC JU (2025). *Access Policy*, grudzień 2025. Dostęp na innowacje bezpłatny dla MŚP i startupów AI; comiesięczna kontrola zużycia w AI Factories. [eurohpc-ju.europa.eu/supercomputers/supercomputers-access-policy-and-faq_en](https://eurohpc-ju.europa.eu/supercomputers/supercomputers-access-policy-and-faq_en)
+[^lumi]: LUMI (2026). *General Terms of Use*, punkt 7, ochrona danych. [lumi-supercomputer.eu](https://lumi-supercomputer.eu/wp-content/uploads/2026/03/LUMI-General-Terms-of-Use_2026.pdf)
+[^eic]: European Innovation Council (2026). *EIC Work Programme 2027*, 5 listopada 2026, terminy EIC Accelerator 20 stycznia, 17 marca, 1 września i 4 listopada 2027. [eic.ec.europa.eu/eic-funding-opportunities/eic-accelerator_en](https://eic.ec.europa.eu/eic-funding-opportunities/eic-accelerator_en)
+[^ffplus]: FFplus. *Business Experiments, open call 3* z FAQ oraz *Innovation Studies*. [ffplus-project.eu/en/open-call/business-experiments](https://www.ffplus-project.eu/en/open-call/business-experiments/)
+[^mozilla]: Mozilla Foundation. *Incubator, Human-Scale AI, call for proposals*, termin 20 listopada 2026. [mozillafoundation.org](https://www.mozillafoundation.org/en/what-we-do/grantmaking/incubator/human-scale-ai/call-for-proposals/)

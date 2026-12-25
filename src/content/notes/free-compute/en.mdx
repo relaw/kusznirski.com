@@ -1,0 +1,209 @@
+---
+title: 'Free GPU hours for a hypothesis you cannot test yet'
+description: 'European supercomputers, chip makers, AI labs and cloud providers give compute to researchers, small labs and startups, some of them within days. A map of the programs open at the end of 2026: who can apply, what you get and how fast, how to write an application a reviewer can check in minutes, the obligations that follow, and a project binder with templates to download.'
+pubDate: 2026-12-25
+no: 8
+---
+
+<Callout label="in short">
+
+- Plenty of good hypotheses in AI die for lack of hardware, not lack of ideas. There are programs for exactly that gap, for individual researchers, for small companies and for startups, and several of them answer within days.
+- An individual researcher can start with research grants from AI labs and cloud providers: Tinker, Lambda, Google TPU Research Cloud and the Snorkel Open Benchmarks Grants.
+- A small company or startup in Europe has the EuroHPC AI Factories: Playground for first steps (a fixed 5,000 GPU hours, access within two working days) and Fast Lane for a real training plan (10,000 to 50,000 GPU hours, access within four working days). Demand is high, and on December 25, 2026 most machines were marked unavailable.
+- Startups also have the cloud and chip programs of Google, AWS, Microsoft and AMD, and the larger European grants with fixed dates, the first of them in January 2027.
+- A good application counts its hours from measured throughput, asks for what it will use, gives each application its own scope and says where the results will be published.
+- Every program ends with obligations. A project binder opened on the day you apply turns the final report into an afternoon of work. The card, the spreadsheet and the folder structure are free to download below.
+- Everything here was checked on the programs’ own pages on December 25, 2026, and each row links to its source. Statuses change; read the page again before you apply.
+
+</Callout>
+
+## Why this note
+
+I spent a day applying for compute for a small Polish–English language model and the benchmarks around it, and sent six applications: two to EuroHPC and four research grants. Along the way I saw how many researchers I know sit on a good hypothesis because they assume compute is only for big labs. It is not. Public programs and companies give GPU hours to individuals, small labs and young companies, and most forms take an evening.
+
+I also spent years on public tenders and their delivery. The application is the easy part. What separates a clean project from a painful one is how you keep the documents and the evidence, so that part is here too, with templates.
+
+## The map
+
+The table lists programs that a researcher or a small team can use now or soon. Amounts and conditions are as the programs state them.
+
+<Figure wide caption="Free compute and research support open to researchers and small teams, grouped from European supercomputers through research grants to startup credits, as stated on the programs’ pages on December 25, 2026. “Rolling” means you can apply at any time.">
+
+| Program | Who can apply | What you get | Decision | Status |
+|---|---|---|---|---|
+| [EuroHPC AI Factories Playground](https://www.eurohpc-ju.europa.eu/playground-access-ai-factories_en) | SMEs, startups and new users in the EU and associated countries | a fixed 5,000 GPU hours, 1–3 months | within 2 working days | rolling; most systems unavailable, MareNostrum 5 and Vega limited |
+| [EuroHPC AI Factories Fast Lane](https://www.eurohpc-ju.europa.eu/fast-lane-access-ai-factories_en) | companies and startups familiar with HPC, same countries | 10,000–50,000 GPU hours, up to 3 months | within 4 working days | rolling; LUMI open, MareNostrum 5 limited, the rest unavailable |
+| [EuroHPC Development Access](https://www.eurohpc-ju.europa.eu/eurohpc-ju-call-proposals-development-access_en) | academia, research institutes, public authorities and industry, for open research only | node hours for porting and scaling code, one year | within 2 weeks of the cut-off | monthly cut-off on the 1st |
+| [EuroHPC AI for Science](https://www.eurohpc-ju.europa.eu/eurohpc-ju-call-proposals-ai-science-and-collaborative-eu-projects_en) | scientific users, the public sector, industry in EU-funded research projects | 6-month allocations on LUMI, Leonardo, MareNostrum 5 or MeluXina | access within a month of the cut-off | 2027 cut-offs not yet published |
+| [LUMI AI Starter Pack](https://lumi-ai-factory.eu/ai-starter-pack/) | startups and SMEs in the EU and associated countries | free consultation, training and Playground access on LUMI, about 3 months | not stated | contact form |
+| [Tinker research grants](https://thinkingmachines.ai/news/tinker-research-and-teaching-grants/) | researchers; the form asks for a university and lab | fine-tuning credits from 5,000 USD | about a week | announced October 2025; form still open |
+| [Lambda Research Grant](https://lambda.com/research) | “qualifying researchers”, criteria not published | up to 5,000 USD in cloud credits | not stated | form open |
+| [Google TPU Research Cloud](https://sites.research.google/trc/about/) | anyone can express interest | free Cloud TPU quota for a limited time; VMs and storage are paid; research to be shared | invitations on a rolling basis | form open |
+| [Snorkel Open Benchmarks Grants](https://benchmarks.snorkel.ai/) | independent researchers, domain experts, open-source teams | expert data, engineering support, partner credits, no cash | not stated | rolling |
+| [Anthropic AI for Science](https://www.anthropic.com/news/expanding-support-for-scientists) | any researcher, 18 or older; with an institution’s consent if affiliated | up to 50,000 USD in API credits per project | not stated | rolling |
+| [OpenAI Researcher Access Program](https://help.openai.com/en/articles/10139500-researcher-access-program-faq) | researchers affiliated with an academic or research organization, nonprofits | up to 1,000 USD in API credits for 12 months | reviewed in March, June, September and December | rolling |
+| [Google Cloud research credits](https://edu.google.com/programs/credits/research/) | faculty, postdocs, PhD students and nonprofit labs in approved countries | up to 5,000 USD, PhD students up to 1,000 USD | 6–8 weeks | rolling |
+| [Modal for Academics](https://modal.com/academics) | graduate students, postdocs and professors working on a conference submission | up to 20,000 USD in credits | not stated | rolling |
+| [AMD AI Startup Program](https://www.amd.com/en/developer/programs/ai-start-up-program.html) | incorporated companies with a website and active ROCm development, or open-source projects with 1,000+ stars | 10,000 USD in AMD Developer Cloud credits | about a week | rolling |
+| [Google for Startups Cloud](https://cloud.google.com/startup) | Start tier: founded in the last 2 years with a working product; funded tiers: pre-seed to Series A | 2,000 USD in the Start tier; for funded AI startups up to 250,000 USD in year one and 20% of spend up to 100,000 USD in year two | not stated | rolling |
+| [RunPod Startup Program](https://www.runpod.io/startup-program) | startups that are not yet RunPod customers | 1,000 USD if raised under 1 million USD, 5,000 USD if backed by a verified VC | not stated | rolling |
+| [AWS Activate](https://aws.amazon.com/startups/credits) | pre-Series B companies founded in the last 10 years, self-funded ones included | 1,000–5,000 USD directly, up to 200,000 USD through a partner | 5–10 business days | rolling |
+| [Microsoft for Startups](https://www.microsoft.com/en-us/startups) | early-stage startups building software | up to 5,000 USD after verification, up to 150,000 USD over time | typically within 3 business days | rolling |
+| [NVIDIA Inception](https://www.nvidia.com/en-us/startups/) | companies under 10 years old; not consultancies, outsourcing firms or resellers | free membership, partner credits, GPU discounts, courses | not stated | rolling |
+
+</Figure>
+
+What a GPU hour is worth depends on the hardware. Rented by the hour, an H100 costs very roughly 2 to 3 USD, so 50,000 H100 hours would be on the order of 100,000 to 150,000 USD. That is my estimate, not a figure from any program, and the Fast Lane system that was fully open in December 2026 is LUMI, with AMD Instinct GPUs, so your code has to run on ROCm to use it.
+
+Larger money with deadlines:
+
+- **FFplus business experiments**[^ffplus]: up to 150,000 EUR for an SME’s first experiment with supercomputing, 200,000 EUR with supporting partners. The main SME must have no prior use of HPC services, so check the call before you take any EuroHPC business access. This is the final call, open from January 14 to January 20, 2027, or until 200 proposals arrive.
+- **EIC Accelerator**[^eic]: grants up to 2.5 million EUR for startups and SMEs, and for individuals who intend to found one. A short application can go in at any time; full proposals have 2027 cut-offs on January 20, March 17, September 1 and November 4.
+- **FFplus innovation studies**[^ffplus]: up to 200,000 EUR for an SME developing generative AI, 300,000 EUR with supporting partners. The next call is expected to open in June 2027, with a deadline around September.
+- **Mozilla Human-Scale AI incubator**[^mozilla]: 300,000 USD and a year of support for human-scale, fit-for-purpose AI. The 2026 call closed on November 20; no 2027 round is announced yet.
+
+Smaller doors worth knowing:
+
+- **Prime Intellect RL Residency**: compute grants and mentorship for open research in reinforcement learning; the amount is not stated.
+- **Hugging Face ZeroGPU**: a free account in good standing can host two demo Spaces on shared GPUs, with a daily quota of a few minutes; community GPU grants for a Space are requested from its settings.
+
+National routes, often the fastest if you qualify:
+
+- **Poland, PLGrid**: free for Polish science, open to staff and PhD students of Polish institutions and their collaborators; a pilot grant is active within an hour, a proper grant with GPU resources is negotiated. The Gaia AI Factory will be reached through PLGrid once installed.
+- **Portugal, InovIA vouchers**: 250 GPU hours and 50,000 CPU core hours for three months for Portuguese startups, SMEs and institutions, validated within five business days, first come, first served.
+- **Austria, AI:AT**: free EuroHPC compute for companies with an Austrian VAT ID, up to twelve months, limited places.
+- **United Kingdom, AIRR Rapid Access**: up to 20,000 GPU hours within three months for UK-registered SMEs, with no closing date.
+- **United States, NAIRR Pilot**: for US-based researchers and institutions only, listed here so that Europeans do not lose an evening on it.
+
+Closed or paused on December 25, 2026: EuroHPC Large Scale access (all systems taken by demand), the NVIDIA Academic Grant Program, Cohere Labs Catalyst Grants, the Gemini Academic Program, Microsoft’s Accelerating Foundation Models Research, Google Research Scholar, UK AISI grants, and the Amazon Research Awards until their next call.
+
+## Which door is yours
+
+- **You are a researcher without a company.** Start with Tinker if your work is fine-tuning open models, Lambda for general GPU time, TRC if your code runs on JAX or PyTorch/XLA, Snorkel if you are building a benchmark. Some forms ask for a university and lab; answer honestly, and note that Snorkel names independent researchers outright.
+- **You run a small company and have never used a supercomputer.** FFplus business experiments in January are made for you, and EuroHPC Playground or the LUMI AI Starter Pack teach you the machine. Do them in that order if you want FFplus, because prior HPC use can rule you out.
+- **Your company already knows HPC.** Fast Lane when you have a training plan, Development Access when the work is porting and scaling and the results will be open. Free access for innovation is meant for SMEs and startups; larger companies may be offered pay-per-use instead.
+- **You are building an open benchmark or dataset.** Snorkel gives domain experts to write and check the data, which is usually the expensive part.
+- **You run a startup.** The cloud programs of Google, AWS and Microsoft are the largest credits. The biggest tiers ask for investors, but each program has an entry tier without them: Google Start, AWS Activate Founders and Microsoft’s verified tier. AMD gives 10,000 USD if you build on ROCm.
+
+## How to write the application
+
+The applications are short, and most of the questions are the same everywhere: what the problem is, why it is new, what you will run, how much compute, what you will publish. What decides is whether a reviewer can check your plan in a few minutes.
+
+1. **Compute the hours, do not guess them.** Write the budget as a sum of experiments: how many runs, how many tokens or steps each, how many GPU hours per run from a measured throughput. A reviewer trusts a few thousand hours broken into five lines more than a round 50,000. An example follows the list.
+2. **Ask for what you will use.** EuroHPC AI Factories monitor usage every month; under-use has to be justified, and repeated under-use cuts the allocation. Leave a reserve for reruns and say so, but do not ask for the maximum because it is there.
+3. **One application, one scope.** If you apply to two programs of the same funder, give them different work, for example porting and scaling in one and the actual training in the other, and say it in both. The same work funded twice is the fastest way to be rejected.
+4. **Show you can use the machine.** Supercomputer programs ask whether you know batch schedulers, multi-node jobs and containers. If you do not yet, start with the track meant for new users and move up after it.
+5. **Say what you will publish and where.** Most programs are open research: results, benchmarks or code go public, with an acknowledgement of the funder. Name the place, such as your site, a paper or a public repository.
+6. **Be honest about who you are.** An independent researcher, a small lab or a company are all eligible somewhere. Write what you are, not what you think the form wants; affiliation is checked.
+7. **Apply as a person where you can.** Research grants for individuals are simpler than company programs. Use a company only where the program requires a legal entity, as EuroHPC industrial access does: it asks for the organization’s VAT number, and the person responsible needs an employment contract valid at least three months past the end of the allocation.
+
+<Figure caption="An hour budget written as a sum of experiments. GPU hours per run are the work divided by measured throughput per GPU and by 3,600 seconds. The throughputs here are illustrations; put in your own measurements.">
+
+```text
+experiment      runs  work per run    per GPU       GPU h
+data ablation      8  20 B tokens     20,000 tok/s  2,222
+evaluation        40  0.2 B tokens     5,000 tok/s    444
+reserve, 15%                                          400
+total                                               3,067
+```
+
+</Figure>
+
+## Keep a project binder from day one
+
+Every public program ends with a report, and the report asks for facts you can only collect while the work happens. The EuroHPC final report templates, for example, ask for the libraries and versions you used, how you launched the jobs, the difficulties you met, the storage you needed, how the hours were used against the plan and, for Development Access, strong and weak scaling tables. The access policy also asks every report for energy use and carbon footprint, even where the template has no field for it. Years of public tenders taught me one habit that saves the end of every project: a binder that is opened on the day of the application, not on the day the report is due.
+
+The binder is a folder whose subfolders follow the life of the project in time. Each subfolder says when it is filled and when it is complete, so at any moment you can see where the project stands and what is missing.
+
+<Figure caption="A project binder for one compute allocation. Folders follow the project in time, and the card on top says what is owed and when.">
+
+```text
+grant-<program>-<id>/
+├── 00-card.md          what is owed, and when
+├── 01-application/     as submitted, hour budget
+├── 02-decision/        dates, appeal deadline
+├── 03-agreements/      terms, usage policy, DPA
+├── 04-runs/            one line per run
+├── 05-usage/           used vs granted, monthly
+├── 06-publications/    each with acknowledgement
+└── 07-final-report/    draft, sent, receipt
+```
+
+</Figure>
+
+Each folder belongs to a moment in the project, and the card turns those moments into dates. For a European compute allocation the calendar looks like this:
+
+<Figure caption="The calendar of one European compute allocation, counted from the day the application goes out. Playground and Fast Lane answer in working days, Development Access within two weeks of its monthly cut-off; the shape is the same.">
+
+```text
+day 0          application sent         01-application
+days to weeks  decision, accept, start  02-decision, 03-agreements
+every month    usage review             05-usage
+every run      one line in the log      04-runs
+end            allocation closes
+end + 3 mo     final report due         07-final-report
+end + 1 yr     funder may publish it
+end to + 2 yr  may be asked to present  06-publications
+```
+
+</Figure>
+
+The **project card** is the page you open first. It holds the facts you would otherwise search for in emails:
+
+- program, call and project ID, the person responsible and the legal entity;
+- resources granted, start and end date, the date the final report is due;
+- the exact acknowledgement sentence the program requires;
+- every obligation with its date: usage reviews, reports, publication, events;
+- contacts at the funder and at the hosting site.
+
+The **run log** is the part people skip and regret. Writing one line after each run takes a minute: date, system, nodes and GPUs, wall clock, GPU hours against the plan, throughput and speed-up against the smallest run, library and driver versions, the launch command, storage, energy if the site reports it, and what went wrong. Rebuilding it from scheduler logs three months later takes days, and some of it is gone.
+
+## Templates to download
+
+Free to use and change, no sign-up:
+
+- [Project card](/files/free-compute/project-card.md), a Markdown page with every field above and a change log.
+- [Grant tracker](/files/free-compute/grant-tracker.xlsx), a spreadsheet with four sheets: the hour budget from the example, a run log with the columns a final report asks for, monthly usage against the grant, and a list of obligations with dates.
+- [Project binder](/files/free-compute/project-binder.zip), the folder structure above with a short note in each folder on what goes in, when, and when it is complete, plus the card and the tracker.
+
+The official documents are public too. Read the template before the first run, not after the last:
+
+- EuroHPC final report templates: [Fast Lane](https://www.eurohpc-ju.europa.eu/document/download/f23a73bb-c522-4c36-93d4-b9322bbe49bf_en?filename=EuroHPC_AIF_Fast_Lane_Access-Final_Report.docx), [Playground](https://www.eurohpc-ju.europa.eu/document/download/312c2b36-169f-4a93-8921-bffe7d860cf7_en?filename=EuroHPC_AIF_Playground_Access-Final_Report.docx), [Development Access](https://www.eurohpc-ju.europa.eu/document/download/fd5ea80e-d2ec-4e28-86af-c571442af9ee_en?filename=2026.03.30_EuroHPC_Development_Access-Final_Report-V4.docx) and [AI for Science](https://www.eurohpc-ju.europa.eu/document/download/c4e8a919-0c61-4e19-8a5b-7c671d8d0315_en?filename=EuroHPC_AIF-for-Science-Access-Final_Report.docx).
+- EuroHPC [Technical Guidelines for access calls](https://www.eurohpc-ju.europa.eu/document/download/7ac29264-106d-497c-9683-42aec21bf10f_en?filename=Technical_Guidelines%202026_10_12.pdf), which explain how to justify the hours you request; they assume a machine is effectively available about 80% of the time.
+- A real data processing agreement from a hosting site, [LUMI’s](https://lumi-supercomputer.eu/wp-content/uploads/2026/07/LUMI-Personal-Data-Processing-Agreement-2026.pdf), with the [form that describes your processing](https://lumi-supercomputer.eu/wp-content/uploads/2026/07/LUMI-Description-of-Personal-Data-Processing-Activity-2026.docx).
+
+## How the programs decide
+
+Most compute programs do not rank proposals against each other. They check eligibility, check that the plan is feasible, and hand out hours in order of arrival until the pool is empty. That is why speed matters and why a missing technical detail is fatal.
+
+- **EuroHPC Playground and Fast Lane**: an eligibility check with an ethics self-assessment, then a technical assessment by the AI Factory, then first come, first served. The terms list the classic rejection: an application without the technical feasibility data, sent in the hope of adding it during evaluation. Double awards are rejected, and resources go to one system only.
+- **EuroHPC Development Access**: a technical assessment of relevance and feasibility by the hosting site; proposals that pass are allocated automatically, first come, first served if the pool runs short. The decision is not negotiable.
+- **EuroHPC AI for Science**: scored on excellence, innovation and impact, and implementation, at least 3 of 5 in each and 10 of 15 overall.
+- **EIC Accelerator**: the short application is a 12-page form, a pitch deck of up to ten slides and a video of up to three minutes. Four evaluators read it; three yes votes pass it, two no votes reject it. After three unsuccessful submissions a company cannot apply again under Horizon Europe, so do not use the short application to test an idea.
+
+## After the award
+
+The obligations are where projects get into trouble, because they arrive months after the excitement. For EuroHPC AI Factories industrial access, the terms of reference[^tor] say:
+
+- results are published, except the parts covered by confidentiality, with the acknowledgement in the exact form the program gives, including the project ID; data and models remain yours, and SMEs may use the results commercially;
+- a final report is due three months after the allocation ends, on the funder’s template, and the funder may publish it one year after the end;
+- at least once in the two years after the end you are expected to take part in one of the funder’s events, and to agree to an interview if asked;
+- there are no extensions and no additional hours, and a person can in principle hold only one Fast Lane award at a time;
+- a rejected applicant can appeal within 15 days.
+
+Two more obligations come from elsewhere. The EuroHPC access policy[^policy] adds the monthly usage monitoring: unused hours need a reason, and repeated under-use reduces the allocation. The hosting site’s own terms cover personal data; on LUMI[^lumi], for example, the user acts as the data controller and signs the site’s data processing terms.
+
+The grants from labs and companies are lighter, but read the terms before you tick the box. Snorkel, for example, asks for a permissive open license on the benchmark, such as MIT, Apache 2.0, CC BY 4.0 or CC0, and an acknowledgement or co-authorship in papers; the work stays yours, and Snorkel may name you and your project.
+
+## What this note does not say
+
+- It does not promise that any application succeeds. Most of these programs judge feasibility and fit, and some have more demand than hardware.
+- It is not complete. National supercomputing centers, universities and smaller foundations run their own programs; check yours.
+- Statuses and amounts change. Each row links to the page I checked; read it again before you apply.
+
+[^tor]: EuroHPC JU (2026). *Terms of Reference, AI Factories Access Calls for Industrial Innovation*, version 3, March 31, 2026. Access is free of charge for eligible applicants; publication, acknowledgement, final report within three months, no extensions, appeal within 15 days. [eurohpc-ju.europa.eu/ai-factories/ai-factories-access-calls_en](https://eurohpc-ju.europa.eu/ai-factories/ai-factories-access-calls_en)
+[^policy]: EuroHPC JU (2025). *Access Policy*, December 2025. Industrial innovation access is free for AI SMEs and startups; monthly usage monitoring for AI Factories access. [eurohpc-ju.europa.eu/supercomputers/supercomputers-access-policy-and-faq_en](https://eurohpc-ju.europa.eu/supercomputers/supercomputers-access-policy-and-faq_en)
+[^lumi]: LUMI (2026). *General Terms of Use*, section 7, data protection. [lumi-supercomputer.eu](https://lumi-supercomputer.eu/wp-content/uploads/2026/03/LUMI-General-Terms-of-Use_2026.pdf)
+[^eic]: European Innovation Council (2026). *EIC Work Programme 2027*, November 5, 2026, EIC Accelerator cut-offs on January 20, March 17, September 1 and November 4, 2027. [eic.ec.europa.eu/eic-funding-opportunities/eic-accelerator_en](https://eic.ec.europa.eu/eic-funding-opportunities/eic-accelerator_en)
+[^ffplus]: FFplus. *Business Experiments, open call 3*, with its FAQ, and *Innovation Studies*. [ffplus-project.eu/en/open-call/business-experiments](https://www.ffplus-project.eu/en/open-call/business-experiments/)
+[^mozilla]: Mozilla Foundation. *Incubator, Human-Scale AI, call for proposals*, deadline November 20, 2026. [mozillafoundation.org](https://www.mozillafoundation.org/en/what-we-do/grantmaking/incubator/human-scale-ai/call-for-proposals/)
